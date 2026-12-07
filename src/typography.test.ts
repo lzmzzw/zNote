@@ -36,4 +36,10 @@ describe('document typography', () => {
     expect(chrome).toMatch(/\.json-float-actions\s*\{[^}]*position: relative/);
     expect(chrome).not.toContain('padding-right: 150px');
   });
+
+  it('styles menu toggle checked states via aria attributes', () => {
+    const controls = css('controls');
+    expect(controls).toContain(".menu-popup button[aria-checked='true']");
+    expect(controls).toContain(".menu-popup button[aria-pressed='true']");
+  });
 });

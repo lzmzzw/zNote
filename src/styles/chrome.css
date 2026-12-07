@@ -352,13 +352,6 @@ footer .outline-toggle:hover {
   color: var(--accent);
   font-weight: 600;
 }
-.tabs .mode-switch button svg {
-  opacity: 1;
-}
-.tabs .mode-switch button.chosen svg,
-.tabs .mode-switch button:hover svg {
-  opacity: 1;
-}
 /* 编辑区域与状态提示 */
 .writing-area {
   flex: 1;
@@ -410,10 +403,6 @@ footer .outline-toggle:hover {
   background: var(--panel);
   border-bottom: 1px solid var(--border);
 }
-.json-float-actions:hover,
-.json-float-actions:focus-within {
-  opacity: 1;
-}
 .json-float-actions button {
   height: 28px;
   padding: 0 8px;
@@ -456,6 +445,8 @@ footer {
   right: 16px;
   bottom: 44px;
   z-index: 9;
+  display: flex;
+  align-items: center;
   max-width: min(460px, calc(100vw - 32px));
   padding: 9px 13px;
   border: 1px solid var(--border);
@@ -473,13 +464,6 @@ footer {
   height: 28px;
   flex: none;
   margin-left: 8px;
-}
-.status-toast {
-  display: flex;
-  align-items: center;
-}
-.json-preview-pane .json-float-actions {
-  min-height: 32px;
 }
 .source-pane > .preview {
   border-left: 0;

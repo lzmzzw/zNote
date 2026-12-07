@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { Check, ChevronDown } from 'lucide-vue-next';
 
 export interface SelectOption {
@@ -92,18 +92,25 @@ function outside(event: Event) {
 function scroll(event: Event) {
   if (!popup.value?.contains(event.target as Node)) close();
 }
-onMounted(() => {
+function attachListeners() {
   document.addEventListener('pointerdown', outside, true);
   document.addEventListener('focusin', outside);
   document.addEventListener('scroll', scroll, true);
   window.addEventListener('resize', close);
-});
-onBeforeUnmount(() => {
-  close();
+}
+function detachListeners() {
   document.removeEventListener('pointerdown', outside, true);
   document.removeEventListener('focusin', outside);
   document.removeEventListener('scroll', scroll, true);
   window.removeEventListener('resize', close);
+}
+watch(open, (value) => {
+  if (value) attachListeners();
+  else detachListeners();
+});
+onBeforeUnmount(() => {
+  close();
+  detachListeners();
 });
 </script>
 

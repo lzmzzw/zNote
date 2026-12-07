@@ -1,5 +1,9 @@
+#[cfg(target_os = "macos")]
+use super::FrontendReady;
 use super::{queue_open_paths, OpenRequests};
 use std::path::Path;
+#[cfg(target_os = "macos")]
+use std::sync::atomic::Ordering;
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem, Submenu, WINDOW_SUBMENU_ID},
     AppHandle, Emitter, Runtime, Url,
@@ -82,11 +86,11 @@ pub fn setup<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
 
 fn queue_open_urls(requests: &OpenRequests, urls: &[Url]) -> bool {
     // to_file_path 只接受本地文件 URL，并正确解码空格与非 ASCII 文件名。
-    // 继续使用相同扩展名、存在性、数量及去重校验，不授予 native_save 权限。
+    // 复用存在性、数量及归一化去重校验，不提前授予 native_save 权限。
     queue_open_paths(
         requests,
         urls.iter().filter_map(|url| url.to_file_path().ok()),
-        Path::new("/"),
+        Some(Path::new("/")),
     )
 }
 
@@ -100,12 +104,14 @@ pub fn on_run_event<R: Runtime>(app: &AppHandle<R>, event: &RunEvent) {
             focus_main(app);
         }
         RunEvent::Reopen { .. } => focus_main(app),
-        // Dock 的“退出”也先持久化；程序退出和更新重启仍使用原有路径。
+        // Dock 的“退出”在前端就绪后交由前端持久化再退出；未就绪时直接放行避免无法退出。
         RunEvent::ExitRequested {
             code: None, api, ..
         } => {
-            api.prevent_exit();
-            let _ = app.emit("native-menu-action", "quit");
+            if app.state::<FrontendReady>().0.load(Ordering::SeqCst) {
+                api.prevent_exit();
+                let _ = app.emit("native-menu-action", "quit");
+            }
         }
         _ => {}
     }

@@ -17,6 +17,10 @@ button {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
 }
 button:disabled {
   opacity: 0.4;
@@ -28,12 +32,6 @@ button:focus-visible {
 }
 button:hover {
   background: var(--hover);
-}
-button {
-  transition:
-    background-color var(--duration-fast) ease,
-    color var(--duration-fast) ease,
-    border-color var(--duration-fast) ease;
 }
 button:not(:disabled):active {
   background: var(--selected);

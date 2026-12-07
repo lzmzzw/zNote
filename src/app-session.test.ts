@@ -29,7 +29,8 @@ vi.mock('@tauri-apps/api/core', () => ({
     if (command === 'recovery_load') return bridge.data;
     if (command === 'recovery_save') {
       if (bridge.fail) throw new Error('disk full');
-      bridge.data = JSON.parse(JSON.stringify(args?.data));
+      bridge.data =
+        typeof args?.data === 'string' ? JSON.parse(args.data) : JSON.parse(JSON.stringify(args?.data));
     }
     if (command === 'native_take_open_requests') return { documents: bridge.requests.splice(0), errors: [] };
     if (command === 'native_open') return bridge.open;
@@ -1094,5 +1095,30 @@ describe('session lifecycle', () => {
     await mount();
     expect(editor().state.doc.length).toBe(0);
     expect(root.querySelectorAll('.tab')).toHaveLength(1);
+  });
+  it('virtualizes large JSON structural previews and clamps out-of-range preview clicks', async () => {
+    const bigJson = JSON.stringify(Object.fromEntries(Array.from({ length: 500 }, (_, i) => [`k${i}`, i])), null, 2);
+    bridge.open = {
+      path: 'C:/big.json',
+      text: bigJson,
+      encoding: 'UTF-8',
+      bom: false,
+      lineEnding: 'LF',
+      revision: 'v1',
+      readOnly: false,
+    };
+    await mount();
+    key('o');
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    await nextTick();
+    const renderedRows = root.querySelectorAll('.json-preview-row');
+    expect(renderedRows.length).toBeGreaterThan(0);
+    expect(renderedRows.length).toBeLessThan(200);
+    const stale = document.createElement('div');
+    stale.dataset.sourceStart = '999999';
+    stale.dataset.sourceFrom = '999999999';
+    root.querySelector('.json-preview')!.append(stale);
+    expect(() => stale.click()).not.toThrow();
+    expect(editor().state.selection.main.head).toBe(editor().state.doc.length);
   });
 });

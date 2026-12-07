@@ -127,3 +127,17 @@ it('discards in-flight and queued old themes before applying the latest request'
   expect(element.querySelector('text')?.textContent).toBe('current');
   expect(render).toHaveBeenCalledTimes(2);
 });
+
+it('reuses cached sanitized SVG across fresh hosts without re-rendering and enables suppressErrorRendering', async () => {
+  app.style.cssText = '--text:#102030;--code-bg:#203040;--accent:#304050;--bg:#405060';
+  const first = host();
+  await renderDiagramInto(first, 'mermaid', 'graph TD; CacheA-->CacheB', false);
+  expect(initialize).toHaveBeenCalledWith(expect.objectContaining({ suppressErrorRendering: true }));
+  expect(render).toHaveBeenCalledTimes(1);
+
+  const second = host();
+  await renderDiagramInto(second, 'mermaid', 'graph TD; CacheA-->CacheB', false);
+  expect(render).toHaveBeenCalledTimes(1);
+  expect(second.classList.contains('diagram-ready')).toBe(true);
+  expect(second.querySelector('svg')).not.toBeNull();
+});

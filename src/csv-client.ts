@@ -1,4 +1,4 @@
-import type { CsvOptions } from './csv';
+import type { CsvOptions } from './csv-options';
 import type { CsvCopyRequest, CsvState, CsvWindow, CsvWindowRequest } from './csv-engine';
 import type { CsvWorkerRequest } from './csv.worker';
 

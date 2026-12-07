@@ -1,5 +1,5 @@
 import Papa from 'papaparse';
-import { type CsvOptions } from './csv';
+import type { CsvOptions } from './csv-options';
 import { spreadsheetText } from './context-menu';
 
 export interface CsvState {
@@ -31,14 +31,45 @@ class RecordIndex {
   private blocks: Uint32Array[] = [];
   length = 0;
   append(start: number, end: number, lineStart: number, lineEnd: number) {
-    const block = Math.floor(this.length / 4096);
-    if (!this.blocks[block]) this.blocks[block] = new Uint32Array(4096 * 4);
-    this.blocks[block].set([start, end, lineStart, lineEnd], (this.length % 4096) * 4);
+    const blockIndex = this.length >> 12;
+    let block = this.blocks[blockIndex];
+    if (!block) {
+      block = new Uint32Array(4096 * 4);
+      this.blocks[blockIndex] = block;
+    }
+    const offset = (this.length & 4095) * 4;
+    block[offset] = start;
+    block[offset + 1] = end;
+    block[offset + 2] = lineStart;
+    block[offset + 3] = lineEnd;
     this.length++;
   }
   get(row: number) {
-    return this.blocks[Math.floor(row / 4096)].subarray((row % 4096) * 4, (row % 4096) * 4 + 4);
+    const offset = (row & 4095) * 4;
+    return this.blocks[row >> 12].subarray(offset, offset + 4);
   }
+}
+
+function countLineBreaks(text: string, start: number, end: number): { breaks: number; trailingBreak: boolean } {
+  let breaks = 0;
+  for (let i = start; i < end; i++) {
+    const code = text.charCodeAt(i);
+    if (code === 13) {
+      breaks++;
+      if (i + 1 < end && text.charCodeAt(i + 1) === 10) i++;
+    } else if (code === 10) {
+      breaks++;
+    }
+  }
+  const lastCode = end > start ? text.charCodeAt(end - 1) : 0;
+  return { breaks, trailingBreak: lastCode === 10 || lastCode === 13 };
+}
+
+function isBlankRecord(fields: string[]): boolean {
+  for (let i = 0; i < fields.length; i++) {
+    if (fields[i].trim() !== '') return false;
+  }
+  return true;
 }
 
 export class CsvEngine {
@@ -57,6 +88,7 @@ export class CsvEngine {
     let cursorBase = 0;
     let line = 1;
     let records = 0;
+    let sliceStart = performance.now();
     let error: string | null = null;
     const state = (status: CsvState['status']): CsvState => ({
       status,
@@ -74,27 +106,35 @@ export class CsvEngine {
         step: (result, parser) => {
           const end = cursorBase + result.meta.cursor;
           this.delimiter = result.meta.delimiter;
-          const record = this.text.slice(previousCursor, end);
-          const breaks = record.match(/\r\n|\r|\n/g)?.length ?? 0;
-          const keep = !(this.options.skipEmptyLines && result.data.join('').trim() === '');
+          const { breaks, trailingBreak } = countLineBreaks(this.text, previousCursor, end);
+          const keep = !(this.options.skipEmptyLines && isBlankRecord(result.data));
           if (keep) {
             this.index.append(
               previousCursor,
               end,
               line,
-              Math.max(line, line + breaks - (/(?:\r\n|\r|\n)$/.test(record) ? 1 : 0)),
+              Math.max(line, line + breaks - (trailingBreak ? 1 : 0)),
             );
-            this.columns = Math.max(this.columns, result.data.length);
+            if (result.data.length > this.columns) this.columns = result.data.length;
           }
-          const failure = result.errors.find((item) => item.code !== 'UndetectableDelimiter');
-          if (failure && !error) error = `第 ${line} 行：${failure.message}`;
+          if (!error && result.errors.length) {
+            const failure = result.errors.find((item) => item.code !== 'UndetectableDelimiter');
+            if (failure) error = `第 ${line} 行：${failure.message}`;
+          }
           line += breaks;
           previousCursor = end;
-          if (++records % 2048 === 0 && end < this.text.length) {
+          if (
+            ++records % 2048 === 0 &&
+            end < this.text.length &&
+            (records <= 8192 || performance.now() - sliceStart >= 16)
+          ) {
             parser.pause();
             onState(state('parsing'));
             cursorBase = end;
-            setTimeout(() => parser.resume(), 0);
+            setTimeout(() => {
+              sliceStart = performance.now();
+              parser.resume();
+            }, 0);
           }
         },
         complete: () => {
@@ -115,10 +155,11 @@ export class CsvEngine {
     const cached = this.cache.get(row);
     if (cached) return cached;
     const [start, end] = this.index.get(row);
-    const values = Papa.parse<string[]>(this.text.slice(start, end), {
-      delimiter: this.delimiter,
-      escapeChar: this.options.escapeChar,
-    }).data[0] ?? [''];
+    const values =
+      Papa.parse<string[]>(this.text.slice(start, end), {
+        delimiter: this.delimiter,
+        escapeChar: this.options.escapeChar,
+      }).data[0] ?? [''];
     const characters = values.reduce((sum, value) => sum + value.length + 16, 0);
     if (characters <= 262144) {
       while (this.cache.size >= 128 || this.cacheCharacters + characters > 262144) {
@@ -163,7 +204,7 @@ export class CsvEngine {
     let low = 0;
     let high = this.index.length - 1;
     while (low < high) {
-      const middle = Math.floor((low + high + 1) / 2);
+      const middle = (low + high + 1) >> 1;
       if (this.index.get(middle)[2] <= line) low = middle;
       else high = middle - 1;
     }
@@ -173,11 +214,32 @@ export class CsvEngine {
   async copy(request: CsvCopyRequest): Promise<string> {
     if (request.kind === 'cell') return this.row(request.row ?? -1)[request.column ?? -1] ?? '';
     if (request.kind === 'row') return spreadsheetText([this.row(request.row ?? -1)]);
+    const col = request.column ?? -1;
+    if (col < 0) return '';
+    // 单次流式扫描，避免对每行单独实例化 PapaParse（100 万行时显著降低开销）。
     const chunks: string[] = [];
-    for (let row = 0; row < this.index.length; row++) {
-      chunks.push(spreadsheetText([[this.row(row)[request.column ?? -1] ?? '']]));
-      if (row % 2048 === 2047) await new Promise((resolve) => setTimeout(resolve, 0));
-    }
+    let count = 0;
+    let sliceStart = performance.now();
+    await new Promise<void>((resolve, reject) => {
+      Papa.parse<string[]>(this.text, {
+        delimiter: this.delimiter,
+        escapeChar: this.options.escapeChar,
+        skipEmptyLines: false,
+        step: (result, parser) => {
+          if (this.options.skipEmptyLines && isBlankRecord(result.data)) return;
+          chunks.push(spreadsheetText([[result.data[col] ?? '']]));
+          if (++count % 2048 === 0 && performance.now() - sliceStart >= 16) {
+            parser.pause();
+            setTimeout(() => {
+              sliceStart = performance.now();
+              parser.resume();
+            }, 0);
+          }
+        },
+        complete: () => resolve(),
+        error: (err: Error) => reject(err),
+      });
+    });
     return chunks.join('\r\n');
   }
 }

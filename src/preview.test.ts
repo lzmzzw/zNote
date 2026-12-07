@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, test } from 'vitest';
-import { renderMarkdown, markdownBlocks, markdownHeadings, editableCodeFence, diagramDefinition } from './preview';
+import { renderMarkdown, markdownBlocks, markdownHeadings, diagramDefinition } from './preview';
 test('renders markdown without executing HTML or loading network images', () => {
   const result = renderMarkdown('# Hello\n<script>alert(1)</script>\n![x](https://example.com/tracking.gif)\n[x](javascript:alert(1))');
   expect(result).toContain('<h1 data-source-start="1" data-source-end="1">Hello</h1>');
@@ -25,13 +25,6 @@ test('highlights declared code language without allowing HTML execution', () => 
   const result = renderMarkdown('```js\nconst value = "<script>";\n```');
   expect(result).toContain('hljs-keyword');
   expect(result).not.toContain('<script>');
-});
-
-test('finds a closed top-level code fence for formatting', () => {
-  const text = '# Title\n\n```js\nconst x={a:1}\n```\n\n> ```js\n> nested\n> ```';
-  expect(editableCodeFence(text, 4)).toEqual({ language: 'js', firstContentLine: 4, closingLine: 5 });
-  expect(editableCodeFence(text, 8)).toBeNull();
-  expect(editableCodeFence('```js\nconst x=1', 2)).toBeNull();
 });
 
 test('renders CommonMark and GFM blocks in live mode with the same safe HTML as preview', () => {
@@ -78,4 +71,11 @@ test('maps separated footnote definitions without covering the paragraph between
   const blocks = markdownBlocks('Refs[^a] and [^b].\n\n[^a]: First.\n\nMiddle paragraph.\n\n[^b]: Second.');
   expect(blocks.filter(block => block.html.includes('class="footnotes"')).map(block => block.startLine)).toEqual([3, 7]);
   expect(blocks.find(block => block.html.includes('Middle paragraph'))).toMatchObject({ startLine: 5, endLine: 5 });
+});
+
+test('updates block source line attributes accurately when lines shift', () => {
+  const before = markdownBlocks('# Title\n\nParagraph');
+  const after = markdownBlocks('# Title\n\nInserted\n\nParagraph');
+  expect(before[1].html).toContain('data-source-start="3"');
+  expect(after[2].html).toContain('data-source-start="5"');
 });

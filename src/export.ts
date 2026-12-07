@@ -1,26 +1,6 @@
 import MarkdownIt from 'markdown-it';
 import type Token from 'markdown-it/lib/token.mjs';
-import {
-  AlignmentType,
-  BorderStyle,
-  CarriageReturn,
-  Document,
-  ExternalHyperlink,
-  HeadingLevel,
-  LevelFormat,
-  Packer,
-  Paragraph,
-  ShadingType,
-  Tab,
-  Table,
-  TableCell,
-  TableLayoutType,
-  TableRow,
-  TextRun,
-  UnderlineType,
-  WidthType,
-} from 'docx';
-import type { INumberingOptions } from 'docx';
+import type { ExternalHyperlink, INumberingOptions, Paragraph, Table, TextRun } from 'docx';
 import fontUrl from './assets/NotoSansSC.ttf?url';
 
 export type ExportFormat = 'docx' | 'pdf';
@@ -138,7 +118,7 @@ export function parseExport(text: string): Block[] {
         lists.pop();
         break;
       case 'list_item_open':
-        lists.at(-1)!.number++;
+        if (lists.length) lists[lists.length - 1].number++;
         items.push({ marked: false });
         break;
       case 'list_item_close':
@@ -191,33 +171,54 @@ export function parseExport(text: string): Block[] {
   return blocks;
 }
 
-function wordRuns(runs: Run[], code = false, header = false): (TextRun | ExternalHyperlink)[] {
-  return runs
-    .filter((run) => !run.linkTarget)
-    .map((run) => {
-      const mono = code || run.code;
-      // Literal newlines in w:t are not Word line breaks; tabs need w:tab too.
-      const children = run.text
-        .split(/(\n|\t)/)
-        .map((part) => (part === '\n' ? new CarriageReturn() : part === '\t' ? new Tab() : part));
-      const text = new TextRun({
-        children,
-        bold: run.bold || header || undefined,
-        italics: run.italics,
-        strike: run.strike,
-        font: {
-          ascii: mono ? 'Consolas' : 'Microsoft YaHei',
-          hAnsi: mono ? 'Consolas' : 'Microsoft YaHei',
-          eastAsia: 'Microsoft YaHei',
-        },
-        ...(mono ? { size: 19, shading: { type: ShadingType.CLEAR, fill: 'F3F4F6' }, noProof: true } : {}),
-        ...(run.link ? { color: '0563C1', underline: { type: UnderlineType.SINGLE } } : {}),
-      });
-      return run.link ? new ExternalHyperlink({ link: run.link, children: [text] }) : text;
-    });
-}
-
 async function makeDocx(blocks: Block[]): Promise<Uint8Array> {
+  const {
+    AlignmentType,
+    BorderStyle,
+    CarriageReturn,
+    Document,
+    ExternalHyperlink,
+    HeadingLevel,
+    LevelFormat,
+    Packer,
+    Paragraph,
+    ShadingType,
+    Tab,
+    Table,
+    TableCell,
+    TableLayoutType,
+    TableRow,
+    TextRun,
+    UnderlineType,
+    WidthType,
+  } = await import('docx');
+
+  function wordRuns(runs: Run[], code = false, header = false): (TextRun | ExternalHyperlink)[] {
+    return runs
+      .filter((run) => !run.linkTarget)
+      .map((run) => {
+        const mono = code || run.code;
+        // Literal newlines in w:t are not Word line breaks; tabs need w:tab too.
+        const children = run.text
+          .split(/(\n|\t)/)
+          .map((part) => (part === '\n' ? new CarriageReturn() : part === '\t' ? new Tab() : part));
+        const text = new TextRun({
+          children,
+          bold: run.bold || header || undefined,
+          italics: run.italics,
+          strike: run.strike,
+          font: {
+            ascii: mono ? 'Consolas' : 'Microsoft YaHei',
+            hAnsi: mono ? 'Consolas' : 'Microsoft YaHei',
+            eastAsia: 'Microsoft YaHei',
+          },
+          ...(mono ? { size: 19, shading: { type: ShadingType.CLEAR, fill: 'F3F4F6' }, noProof: true } : {}),
+          ...(run.link ? { color: '0563C1', underline: { type: UnderlineType.SINGLE } } : {}),
+        });
+        return run.link ? new ExternalHyperlink({ link: run.link, children: [text] }) : text;
+      });
+  }
+
   const numbering = new Map<number, ListInfo>();
   for (const block of blocks) if (block.listInfo) numbering.set(block.listInfo.id, block.listInfo);
   const config: INumberingOptions['config'] = [...numbering.values()].map((list) => ({
@@ -243,11 +244,12 @@ async function makeDocx(blocks: Block[]): Promise<Uint8Array> {
       if (block.listInfo)
         children.push(new Paragraph({ numbering: { reference: `list-${block.listInfo.id}`, level: 0 } }));
       const width = contentWidth - left;
-      const columns = block.rows[0].length;
+      const columns = Math.max(1, block.rows[0]?.length ?? 0);
+      const colWidth = Math.floor(width / columns);
       children.push(
         new Table({
           width: { size: width, type: WidthType.DXA },
-          columnWidths: Array(columns).fill(Math.floor(width / columns)),
+          columnWidths: Array(columns).fill(colWidth),
           layout: TableLayoutType.FIXED,
           indent: { size: left, type: WidthType.DXA },
           borders: {
@@ -266,7 +268,7 @@ async function makeDocx(blocks: Block[]): Promise<Uint8Array> {
                 children: row.map(
                   (cell, column) =>
                     new TableCell({
-                      width: { size: Math.floor(width / columns), type: WidthType.DXA },
+                      width: { size: colWidth, type: WidthType.DXA },
                       ...(index === 0 ? { shading: { type: ShadingType.CLEAR, fill: 'E8EDF3' } } : {}),
                       children: [
                         new Paragraph({
@@ -370,16 +372,15 @@ type PdfMake = {
     vfs?: object,
   ) => { getBuffer: (callback: (buffer: Uint8Array) => void) => void };
 };
-let fontBase64: string | undefined;
 async function pdfFont(): Promise<string> {
-  if (fontBase64) return fontBase64;
   const response = await fetch(fontUrl);
   if (!response.ok) throw new Error('PDF 字体加载失败');
   const bytes = new Uint8Array(await response.arrayBuffer());
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-  fontBase64 = btoa(binary);
-  return fontBase64;
+  const parts: string[] = [];
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    parts.push(String.fromCharCode(...bytes.subarray(i, i + 0x8000)));
+  }
+  return btoa(parts.join(''));
 }
 
 async function makePdf(blocks: Block[]): Promise<Uint8Array> {

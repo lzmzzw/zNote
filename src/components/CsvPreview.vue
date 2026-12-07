@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { Square, RotateCw } from 'lucide-vue-next';
 import type { Text } from '@codemirror/state';
-import type { CsvOptions } from '../csv';
+import type { CsvOptions } from '../csv-options';
 import { CsvWorkerClient } from '../csv-client';
 import type { CsvState, CsvWindow } from '../csv-engine';
 import type { ContextMenuItem } from '../context-menu';
@@ -31,6 +31,7 @@ const offset = ref({ x: 0, y: props.scrollTop });
 const state = shallowRef<CsvState>({ status: 'parsing', progress: 0, rowCount: 0, columnCount: 0, error: null });
 const data = shallowRef<CsvWindow>();
 const header = shallowRef<CsvWindow>();
+const draftWidths = shallowRef<number[] | null>(null);
 const stopped = ref(false);
 const copying = ref(false);
 const gotoRow = ref(1);
@@ -46,6 +47,8 @@ let locateRequest = 0;
 let observer: ResizeObserver | undefined;
 let scrollTarget: number | undefined;
 let resize: { column: number; x: number; widths: number[] } | undefined;
+
+const effectiveWidths = computed(() => draftWidths.value ?? props.widths);
 const rowHeight = computed(() => Math.ceil(props.fontSize * 1.7) + 16);
 const rowNumberWidth = 72;
 const bodyCount = computed(() => Math.max(0, state.value.rowCount - (props.options.firstRowHeader ? 1 : 0)));
@@ -56,7 +59,7 @@ const rows = computed(() => rowViewport(bodyCount.value, rowHeight.value, offset
 const columns = computed(() =>
   columnViewport(
     state.value.columnCount,
-    props.widths,
+    effectiveWidths.value,
     offset.value.x,
     Math.max(1, dimensions.value.width - rowNumberWidth),
   ),
@@ -68,21 +71,57 @@ const visibleRows = computed(() =>
     line: data.value!.rowLines[index],
   })),
 );
-const headerCells = computed(() =>
-  header.value?.colStart === columns.value.start ? (header.value.rows[0] ?? []) : [],
-);
-const windowMatches = computed(
-  () =>
-    data.value?.rowStart === rows.value.start + (props.options.firstRowHeader ? 1 : 0) &&
-    data.value?.colStart === columns.value.start,
-);
-const tableStyle = computed(() => ({
-  left: `${columns.value.origin + rowNumberWidth}px`,
-  width: `${Array.from({ length: columns.value.end - columns.value.start }, (_, index) => widthAt(columns.value.start + index)).reduce((sum, width) => sum + width, 0)}px`,
-}));
+const headerColStart = computed(() => header.value?.colStart ?? columns.value.start);
+const headerCells = computed(() => header.value?.rows[0] ?? []);
+const dataColStart = computed(() => data.value?.colStart ?? columns.value.start);
+const dataColCount = computed(() => data.value?.colCount ?? 0);
+
 function widthAt(column: number) {
-  return props.widths.length === state.value.columnCount ? props.widths[column] : 160;
+  return effectiveWidths.value.length === state.value.columnCount ? effectiveWidths.value[column] : 160;
 }
+
+function columnOrigin(colStart: number) {
+  if (colStart <= 0) return 0;
+  if (effectiveWidths.value.length !== state.value.columnCount) return colStart * 160;
+  let sum = 0;
+  for (let i = 0; i < colStart; i++) sum += effectiveWidths.value[i];
+  return sum;
+}
+
+function spanWidth(colStart: number, colCount: number) {
+  let sum = 0;
+  for (let i = 0; i < colCount; i++) sum += widthAt(colStart + i);
+  return sum;
+}
+
+const bodyTableStyle = computed(() => {
+  const colStart = dataColStart.value;
+  const bodyRowStart = Math.max(0, (data.value?.rowStart ?? 0) - (props.options.firstRowHeader ? 1 : 0));
+  return {
+    left: `${columnOrigin(colStart) + rowNumberWidth}px`,
+    width: `${spanWidth(colStart, dataColCount.value)}px`,
+    top: `${rowScrollOffset(bodyRowStart, bodyCount.value, rowHeight.value, bodyHeight.value) + (props.options.firstRowHeader ? rowHeight.value : 0)}px`,
+    '--csv-row-height': `${rowHeight.value}px`,
+  };
+});
+
+const rowNumberTableStyle = computed(() => {
+  const bodyRowStart = Math.max(0, (data.value?.rowStart ?? 0) - (props.options.firstRowHeader ? 1 : 0));
+  return {
+    left: `${offset.value.x}px`,
+    top: `${rowScrollOffset(bodyRowStart, bodyCount.value, rowHeight.value, bodyHeight.value) + (props.options.firstRowHeader ? rowHeight.value : 0)}px`,
+    width: `${rowNumberWidth}px`,
+    '--csv-row-height': `${rowHeight.value}px`,
+  };
+});
+
+const headerTableStyle = computed(() => ({
+  left: `${columnOrigin(headerColStart.value) + rowNumberWidth}px`,
+  width: `${spanWidth(headerColStart.value, headerCells.value.length)}px`,
+  top: `${offset.value.y}px`,
+  '--csv-row-height': `${rowHeight.value}px`,
+}));
+
 function reset() {
   clearTimeout(refreshTimer);
   stopResize();
@@ -96,17 +135,22 @@ function reset() {
   client.start(jobId, props.doc.toString(), props.options, (value) => {
     if (current !== generation) return;
     state.value = value;
-    void nextTick(() => {
-      if (current !== generation || scrollTarget === undefined || !value.rowCount || !viewport.value) return;
-      viewport.value.scrollTop = scrollTarget;
-      ignoredScroll = viewport.value.scrollTop;
-      offset.value = { x: viewport.value.scrollLeft, y: viewport.value.scrollTop };
-      if (value.status !== 'parsing' || viewport.value.scrollTop >= scrollTarget) scrollTarget = undefined;
+    const needsVisibleRows = !data.value || data.value.rowStart + data.value.rowCount < rows.value.end;
+    if (scrollTarget !== undefined && value.rowCount) {
+      void nextTick(() => {
+        if (current !== generation || scrollTarget === undefined || !value.rowCount || !viewport.value) return;
+        viewport.value.scrollTop = scrollTarget;
+        ignoredScroll = viewport.value.scrollTop;
+        offset.value = { x: viewport.value.scrollLeft, y: viewport.value.scrollTop };
+        if (value.status !== 'parsing' || viewport.value.scrollTop >= scrollTarget) scrollTarget = undefined;
+        scheduleWindow();
+      });
+    } else if (value.status !== 'parsing' || needsVisibleRows) {
       scheduleWindow();
-    });
-    scheduleWindow();
+    }
   });
 }
+
 function scheduleWindow() {
   if (scheduled || stopped.value || !state.value.rowCount) return;
   scheduled = true;
@@ -115,6 +159,7 @@ function scheduleWindow() {
     void loadWindow();
   });
 }
+
 async function loadWindow() {
   const current = ++request;
   const id = jobId;
@@ -144,10 +189,12 @@ async function loadWindow() {
     reportError(error);
   }
 }
+
 function reportError(error: unknown) {
   if (!(error && typeof error === 'object' && 'name' in error && error.name === 'AbortError'))
     emit('error', `CSV 处理失败：${error}`);
 }
+
 function cancel() {
   clearTimeout(refreshTimer);
   generation++;
@@ -156,6 +203,7 @@ function cancel() {
   stopped.value = true;
   stopResize();
 }
+
 function onScroll() {
   const element = viewport.value;
   if (!element) return;
@@ -168,6 +216,7 @@ function onScroll() {
   }
   scheduleWindow();
 }
+
 function goToRow(row: number, notify = true) {
   scrollTarget = undefined;
   const element = viewport.value;
@@ -181,6 +230,7 @@ function goToRow(row: number, notify = true) {
     syncSource = false;
   }
 }
+
 async function scrollToLine(line: number) {
   // CSV records can span several source lines; indexed windows carry their physical line ranges.
   if (!data.value || !viewport.value) return;
@@ -188,8 +238,8 @@ async function scrollToLine(line: number) {
     (row) => row.index === rows.value.first + (props.options.firstRowHeader ? 1 : 0),
   );
   if (first && line >= first.line.start && line <= first.line.end) return;
-  const id = jobId,
-    sequence = ++locateRequest;
+  const id = jobId;
+  const sequence = ++locateRequest;
   try {
     const row = await client.rowAtLine(id, line);
     if (id === jobId && sequence === locateRequest && row >= 0) goToRow(row + 1, false);
@@ -197,37 +247,50 @@ async function scrollToLine(line: number) {
     reportError(error);
   }
 }
+
 function resizedWidths() {
-  return props.widths.length === state.value.columnCount
-    ? [...props.widths]
+  return effectiveWidths.value.length === state.value.columnCount
+    ? [...effectiveWidths.value]
     : (Array(state.value.columnCount).fill(160) as number[]);
 }
+
 function nudgeColumn(column: number, amount: number) {
   if (state.value.columnCount > 100_000) return;
   const widths = resizedWidths();
   widths[column] = Math.max(80, Math.min(1200, widths[column] + amount));
   emit('widths', widths);
 }
+
 function startResize(event: PointerEvent, column: number) {
   if (event.button !== 0 || state.value.columnCount > 100_000) return;
   stopResize();
   resize = { column, x: event.clientX, widths: resizedWidths() };
   window.addEventListener('pointermove', moveResize);
-  window.addEventListener('pointerup', stopResize);
+  window.addEventListener('pointerup', finishResize);
   window.addEventListener('pointercancel', stopResize);
 }
+
 function moveResize(event: PointerEvent) {
   if (!resize) return;
   const widths = [...resize.widths];
   widths[resize.column] = Math.max(80, Math.min(1200, widths[resize.column] + event.clientX - resize.x));
-  emit('widths', widths);
+  draftWidths.value = widths;
 }
+
+function finishResize() {
+  const finalWidths = draftWidths.value;
+  stopResize();
+  if (finalWidths) emit('widths', finalWidths);
+}
+
 function stopResize() {
   resize = undefined;
+  draftWidths.value = null;
   window.removeEventListener('pointermove', moveResize);
-  window.removeEventListener('pointerup', stopResize);
+  window.removeEventListener('pointerup', finishResize);
   window.removeEventListener('pointercancel', stopResize);
 }
+
 async function copy(kind: 'cell' | 'row' | 'column', row: number, column: number, id = jobId) {
   if (id !== jobId) return;
   copying.value = true;
@@ -240,12 +303,13 @@ async function copy(kind: 'cell' | 'row' | 'column', row: number, column: number
     copying.value = false;
   }
 }
+
 function contextMenu(event: MouseEvent) {
   const cell =
     event.target instanceof Element ? event.target.closest<HTMLElement>('[data-csv-row][data-csv-column]') : null;
   if (!cell) return false;
-  const row = Number(cell.dataset.csvRow),
-    column = Number(cell.dataset.csvColumn);
+  const row = Number(cell.dataset.csvRow);
+  const column = Number(cell.dataset.csvColumn);
   const line = Number(cell.dataset.sourceStart);
   const id = jobId;
   emit('context', event, [
@@ -273,6 +337,7 @@ function contextMenu(event: MouseEvent) {
   ]);
   return true;
 }
+
 watch(
   () => [props.documentId, props.doc, props.options],
   () => {
@@ -334,21 +399,17 @@ defineExpose({ contextMenu, scrollToLine });
         }"
       >
         <table
-          v-if="data && windowMatches"
+          v-if="data && visibleRows.length"
           class="csv-resized csv-body-table"
-          :style="{
-            ...tableStyle,
-            top: `${rows.origin + (options.firstRowHeader ? rowHeight : 0)}px`,
-            '--csv-row-height': `${rowHeight}px`,
-          }"
+          :style="bodyTableStyle"
           :aria-rowcount="state.rowCount"
           :aria-colcount="state.columnCount"
         >
           <colgroup>
             <col
-              v-for="column in columns.end - columns.start"
-              :key="columns.start + column"
-              :style="{ width: `${widthAt(columns.start + column - 1)}px` }"
+              v-for="column in dataColCount"
+              :key="dataColStart + column"
+              :style="{ width: `${widthAt(dataColStart + column - 1)}px` }"
             />
           </colgroup>
           <tbody>
@@ -365,10 +426,10 @@ defineExpose({ contextMenu, scrollToLine });
             >
               <td
                 v-for="(cell, column) in row.cells"
-                :key="columns.start + column"
-                :aria-colindex="columns.start + column + 1"
+                :key="dataColStart + column"
+                :aria-colindex="dataColStart + column + 1"
                 :data-csv-row="row.index"
-                :data-csv-column="columns.start + column"
+                :data-csv-column="dataColStart + column"
                 :data-source-start="row.line.start"
                 @click="emit('locate', row.line.start)"
               >
@@ -379,10 +440,10 @@ defineExpose({ contextMenu, scrollToLine });
                   role="separator"
                   aria-orientation="vertical"
                   tabindex="0"
-                  :aria-label="`调整第 ${columns.start + column + 1} 列宽度`"
-                  @pointerdown.stop.prevent="startResize($event, columns.start + column)"
-                  @keydown.left.stop.prevent="nudgeColumn(columns.start + column, -16)"
-                  @keydown.right.stop.prevent="nudgeColumn(columns.start + column, 16)"
+                  :aria-label="`调整第 ${dataColStart + column + 1} 列宽度`"
+                  @pointerdown.stop.prevent="startResize($event, dataColStart + column)"
+                  @keydown.left.stop.prevent="nudgeColumn(dataColStart + column, -16)"
+                  @keydown.right.stop.prevent="nudgeColumn(dataColStart + column, 16)"
                   @click.stop
                 ></span>
               </td>
@@ -392,25 +453,25 @@ defineExpose({ contextMenu, scrollToLine });
         <table
           v-if="options.firstRowHeader && headerCells.length"
           class="csv-resized csv-header-table"
-          :style="{ ...tableStyle, top: `${offset.y}px`, '--csv-row-height': `${rowHeight}px` }"
+          :style="headerTableStyle"
           :aria-colcount="state.columnCount"
         >
           <colgroup>
             <col
-              v-for="column in columns.end - columns.start"
-              :key="columns.start + column"
-              :style="{ width: `${widthAt(columns.start + column - 1)}px` }"
+              v-for="column in headerCells.length"
+              :key="headerColStart + column"
+              :style="{ width: `${widthAt(headerColStart + column - 1)}px` }"
             />
           </colgroup>
           <thead>
             <tr :data-source-start="header?.rowLines[0]?.start" :data-source-end="header?.rowLines[0]?.end">
               <th
                 v-for="(cell, column) in headerCells"
-                :key="columns.start + column"
+                :key="headerColStart + column"
                 scope="col"
-                :aria-colindex="columns.start + column + 1"
+                :aria-colindex="headerColStart + column + 1"
                 data-csv-row="0"
-                :data-csv-column="columns.start + column"
+                :data-csv-column="headerColStart + column"
                 :data-source-start="header?.rowLines[0]?.start"
                 @click="emit('locate', header?.rowLines[0]?.start ?? 1)"
               >
@@ -421,10 +482,10 @@ defineExpose({ contextMenu, scrollToLine });
                   role="separator"
                   aria-orientation="vertical"
                   tabindex="0"
-                  :aria-label="`调整第 ${columns.start + column + 1} 列宽度`"
-                  @pointerdown.stop.prevent="startResize($event, columns.start + column)"
-                  @keydown.left.stop.prevent="nudgeColumn(columns.start + column, -16)"
-                  @keydown.right.stop.prevent="nudgeColumn(columns.start + column, 16)"
+                  :aria-label="`调整第 ${headerColStart + column + 1} 列宽度`"
+                  @pointerdown.stop.prevent="startResize($event, headerColStart + column)"
+                  @keydown.left.stop.prevent="nudgeColumn(headerColStart + column, -16)"
+                  @keydown.right.stop.prevent="nudgeColumn(headerColStart + column, 16)"
                   @click.stop
                 ></span>
               </th>
@@ -432,15 +493,10 @@ defineExpose({ contextMenu, scrollToLine });
           </thead>
         </table>
         <table
-          v-if="data && windowMatches"
+          v-if="data && visibleRows.length"
           class="csv-row-numbers"
           aria-label="CSV 行号"
-          :style="{
-            left: `${offset.x}px`,
-            top: `${rows.origin + (options.firstRowHeader ? rowHeight : 0)}px`,
-            width: `${rowNumberWidth}px`,
-            '--csv-row-height': `${rowHeight}px`,
-          }"
+          :style="rowNumberTableStyle"
         >
           <tbody>
             <tr v-for="row in visibleRows" :key="row.index">

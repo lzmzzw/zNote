@@ -1,7 +1,7 @@
 import { EditorState, type EditorStateConfig } from '@codemirror/state';
 import { historyField } from '@codemirror/commands';
 import type { NoteFormat, DisplayMode, MarkdownWidth } from './document';
-import { defaultCsvOptions, type CsvOptions } from './csv';
+import { defaultCsvOptions, type CsvOptions } from './csv-options';
 
 export interface SessionNote {
   path: string | null;
@@ -41,46 +41,56 @@ export function restoreEditor(editor: SessionNote['editor'], config: EditorState
 
 export function parseSession(data: unknown): Session | null {
   if (data == null) return null;
+  let candidate: unknown = data;
   // 兼容旧版仅保存正文的草稿，迁移后仍作为未保存文档。
-  if (Array.isArray(data)) {
-    data = {
+  if (Array.isArray(candidate)) {
+    candidate = {
       version: 1,
-      activeIndex: data.length - 1,
+      activeIndex: candidate.length - 1,
       outlineCollapsed: false,
-      notes: data.map((doc) => ({
-        ...doc,
-        path: null,
-        revision: null,
-        format: doc.format ?? 'txt',
-        mode: 'source',
-        markdownWidth: 'standard',
-        saved: '',
-        dirty: true,
-        metaDirty: true,
-        requiresSaveAs: false,
-        editor: { doc: doc.text, selection: { ranges: [{ anchor: 0, head: 0 }], main: 0 } },
-        csvOptions: defaultCsvOptions(),
-        csvColumnWidths: [],
-        scrollTop: 0,
-        scrollLeft: 0,
-        previewScrollTop: 0,
-        collapsedHeadings: [],
-      })),
+      notes: candidate.map((raw) => {
+        if (!raw || typeof raw !== 'object') throw new Error('标签状态无效');
+        const doc = raw as Record<string, unknown>;
+        return {
+          ...doc,
+          path: null,
+          revision: null,
+          format: doc.format ?? 'txt',
+          mode: 'source',
+          markdownWidth: 'standard',
+          saved: '',
+          dirty: true,
+          metaDirty: true,
+          requiresSaveAs: false,
+          editor: { doc: doc.text, selection: { ranges: [{ anchor: 0, head: 0 }], main: 0 } },
+          csvOptions: defaultCsvOptions(),
+          csvColumnWidths: [],
+          scrollTop: 0,
+          scrollLeft: 0,
+          previewScrollTop: 0,
+          collapsedHeadings: [],
+        };
+      }),
     };
   }
-  const session = data as Session;
+  if (!candidate || typeof candidate !== 'object') throw new Error('会话格式无效');
+  const rawSession = candidate as Session;
   if (
-    session.version !== 1 ||
-    !Array.isArray(session.notes) ||
-    !Number.isInteger(session.activeIndex) ||
-    typeof session.outlineCollapsed !== 'boolean'
+    rawSession.version !== 1 ||
+    !Array.isArray(rawSession.notes) ||
+    !Number.isInteger(rawSession.activeIndex) ||
+    typeof rawSession.outlineCollapsed !== 'boolean'
   )
     throw new Error('会话格式无效');
-  for (const note of session.notes) {
-    if (note && note.markdownWidth === undefined) note.markdownWidth = 'standard';
-    if (note && note.csvColumnWidths === undefined) note.csvColumnWidths = [];
+
+  const notes: SessionNote[] = rawSession.notes.map((rawNote) => {
+    if (!rawNote || typeof rawNote !== 'object') throw new Error('标签状态无效');
+    const note: SessionNote = {
+      ...rawNote,
+      markdownWidth: rawNote.markdownWidth ?? 'standard',
+      csvColumnWidths: rawNote.csvColumnWidths ?? [],
+    };
     if (
-      !note ||
       typeof note.name !== 'string' ||
       (note.path !== null && typeof note.path !== 'string') ||
       (note.revision !== null && typeof note.revision !== 'string') ||
@@ -108,6 +118,12 @@ export function parseSession(data: unknown): Session | null {
       !note.csvColumnWidths.every((width) => Number.isFinite(width) && width >= 80 && width <= 1200)
     )
       throw new Error('标签状态无效');
-  }
-  return session;
+    return note;
+  });
+  return {
+    version: 1,
+    activeIndex: rawSession.activeIndex,
+    outlineCollapsed: rawSession.outlineCollapsed,
+    notes,
+  };
 }

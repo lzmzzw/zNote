@@ -3,6 +3,11 @@ import { diagramDefinition, type DiagramKind } from './preview';
 
 let sequence = 0;
 let renderQueue: Promise<void> = Promise.resolve();
+let lastMermaidPalette = '';
+
+const SVG_CACHE_LIMIT = 200;
+const svgCache = new Map<string, string>();
+
 interface DiagramRequest {
   kind: DiagramKind;
   code: string;
@@ -26,6 +31,23 @@ function diagramColors(host: HTMLElement, dark: boolean) {
   };
 }
 
+function getCachedSvg(key: string): string | undefined {
+  const hit = svgCache.get(key);
+  if (hit !== undefined) {
+    svgCache.delete(key);
+    svgCache.set(key, hit);
+  }
+  return hit;
+}
+
+function setCachedSvg(key: string, svg: string) {
+  if (svgCache.size >= SVG_CACHE_LIMIT) {
+    const oldest = svgCache.keys().next().value;
+    if (oldest !== undefined) svgCache.delete(oldest);
+  }
+  svgCache.set(key, svg);
+}
+
 export function renderDiagramInto(host: HTMLElement, kind: DiagramKind, code: string, dark: boolean): Promise<void> {
   const request: DiagramRequest = { kind, code, dark, task: Promise.resolve() };
   requests.set(host, request);
@@ -35,11 +57,26 @@ export function renderDiagramInto(host: HTMLElement, kind: DiagramKind, code: st
     host.classList.add('diagram-error');
     return Promise.resolve();
   }
+  const colors = diagramColors(host, dark);
+  const paletteKey = `${dark ? '1' : '0'}:${colors.text}:${colors.fill}:${colors.accent}:${colors.background}`;
+  const cacheKey = `${kind}:${paletteKey}:${code}`;
+  const cached = getCachedSvg(cacheKey);
+  if (cached !== undefined) {
+    host.innerHTML = cached;
+    host.classList.add('diagram-ready');
+    return Promise.resolve();
+  }
+
   const task = renderQueue
     .catch(() => {})
     .then(async () => {
       if (!isCurrent()) return;
-      const colors = diagramColors(host, dark);
+      const secondHit = getCachedSvg(cacheKey);
+      if (secondHit !== undefined) {
+        host.innerHTML = secondHit;
+        host.classList.add('diagram-ready');
+        return;
+      }
       let svg: string;
       if (kind === 'flow') {
         const flowchart = (await import('flowchart.js')).default;
@@ -60,22 +97,26 @@ export function renderDiagramInto(host: HTMLElement, kind: DiagramKind, code: st
       } else {
         const mermaid = (await import('mermaid')).default;
         if (!isCurrent()) return;
-        mermaid.initialize({
-          startOnLoad: false,
-          securityLevel: 'strict',
-          htmlLabels: false,
-          theme: 'base',
-          themeVariables: {
-            primaryColor: colors.fill,
-            primaryTextColor: colors.text,
-            primaryBorderColor: colors.accent,
-            lineColor: colors.accent,
-            background: colors.background,
-          },
-          layout: 'dagre',
-          maxTextSize: 20_000,
-          flowchart: { htmlLabels: false, useMaxWidth: true },
-        });
+        if (lastMermaidPalette !== paletteKey) {
+          mermaid.initialize({
+            startOnLoad: false,
+            securityLevel: 'strict',
+            suppressErrorRendering: true,
+            htmlLabels: false,
+            theme: 'base',
+            themeVariables: {
+              primaryColor: colors.fill,
+              primaryTextColor: colors.text,
+              primaryBorderColor: colors.accent,
+              lineColor: colors.accent,
+              background: colors.background,
+            },
+            layout: 'dagre',
+            maxTextSize: 20_000,
+            flowchart: { htmlLabels: false, useMaxWidth: true },
+          });
+          lastMermaidPalette = paletteKey;
+        }
         svg = (await mermaid.render(`znote-diagram-${++sequence}`, diagramDefinition(kind, code))).svg;
       }
       if (!isCurrent()) return;
@@ -85,6 +126,7 @@ export function renderDiagramInto(host: HTMLElement, kind: DiagramKind, code: st
         FORBID_ATTR: ['href', 'xlink:href'],
       });
       if (!clean.includes('<svg')) throw new Error('Diagram SVG was rejected');
+      setCachedSvg(cacheKey, clean);
       host.innerHTML = clean;
       host.classList.add('diagram-ready');
     })

@@ -33,24 +33,16 @@
     "fileAssociations": [
       {
         "ext": [
-          "txt",
-          "md",
-          "markdown",
-          "json",
-          "jsonc",
-          "geojson",
-          "csv",
-          "log",
-          "yaml",
-          "yml",
-          "toml",
-          "xml",
-          "html",
-          "css",
-          "js",
-          "ts",
-          "rs",
-          "sql"
+          "txt", "md", "markdown", "json", "jsonc", "geojson", "csv", "log",
+          "yaml", "yml", "toml", "xml", "html", "css", "js", "ts", "rs", "sql",
+          "py", "pyw", "pyi", "java", "kt", "kts", "scala", "groovy",
+          "c", "h", "cpp", "hpp", "cc", "cxx", "cs", "go", "rb", "php", "swift",
+          "sh", "bash", "zsh", "fish", "ps1", "psm1", "psd1", "bat", "cmd",
+          "jsx", "tsx", "vue", "svelte", "scss", "less",
+          "ini", "conf", "config", "cfg", "properties", "env",
+          "dockerfile", "gradle", "cmake", "make", "mk",
+          "r", "lua", "pl", "pm", "tex", "bib", "rst", "adoc", "tsv",
+          "gitignore", "editorconfig"
         ],
         "name": "zNote 文本文件",
         "description": "zNote 文本文件"

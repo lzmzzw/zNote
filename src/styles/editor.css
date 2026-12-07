@@ -244,12 +244,6 @@
   background: var(--search-current);
   box-shadow: inset 0 -2px var(--accent);
 }
-.app.dark .cm-editor .cm-searchMatch {
-  background: var(--search-match);
-}
-.app.dark .cm-editor .cm-searchMatch-selected {
-  background: var(--search-current);
-}
 .writing-area.reading .cm-scroller {
   font-family: var(--font-reading) !important;
   font-size: var(--font-size-reading);

@@ -36,13 +36,15 @@
   font-size: 12px;
   white-space: nowrap;
 }
-.menu-popup button.checked {
+.menu-popup button[aria-checked='true'],
+.menu-popup button[aria-pressed='true'] {
   color: var(--accent);
   background: var(--selected);
   position: relative;
   padding-right: 30px;
 }
-.menu-popup button.checked:after {
+.menu-popup button[aria-checked='true']:after,
+.menu-popup button[aria-pressed='true']:after {
   content: '✓';
   position: absolute;
   right: 10px;
@@ -130,14 +132,11 @@
 .menu-popup button:disabled,
 .context-menu button:disabled {
   opacity: 0.5;
-  cursor: default;
+  cursor: not-allowed;
 }
 .menu-popup hr,
 .context-menu-separator {
   margin: 5px 6px;
-}
-.menu-popup button:disabled {
-  cursor: not-allowed;
 }
 /* 自定义选择器 */
 .option-select {

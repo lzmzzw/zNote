@@ -14,14 +14,14 @@ export function formatJsonc(text: string, strict = false): string {
 export function compactJsonc(text: string, strict = false): string {
   validateJson(text, strict);
   const scanner = createScanner(text, false);
-  let output = '';
+  const chunks: string[] = [];
   while (scanner.getPosition() < text.length) {
     scanner.scan();
     const raw = text.slice(scanner.getTokenOffset(), scanner.getTokenOffset() + scanner.getTokenLength());
     if (!raw.trim()) continue;
-    output += raw.startsWith('//') ? `${raw}\n` : raw;
+    chunks.push(raw.startsWith('//') ? `${raw}\n` : raw);
   }
-  return output;
+  return chunks.join('');
 }
 
 export function escapeJsonText(text: string): string {

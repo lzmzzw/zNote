@@ -6,7 +6,7 @@ zNote 面向个人日常写作和文本处理，优先满足轻量启动、顺�
 
 使用 Light 暖白纸面与 Dark 中性深色主题；侧栏提供 Markdown 大纲，中间是多标签编辑区，底部显示文件属性与光标位置。所有格式共用文档字体与 14 px 默认正文字号，具体字体回退顺序见 [README](../README.md)；当前主题与模块维护入口见 [前端维护](frontend.md)。常用操作保留菜单、图标按钮与键盘快捷键。
 
-CodeMirror 6 统一承载普通文本、JSON/JSONC、Markdown。标签保存各自 EditorState 与撤销历史，只有当前文档创建编辑视图。正文不逐键复制到 Vue 响应式状态。Markdown 提供源码、按块排版与编辑的原位模式、分屏预览；原位和分屏共用 Markdown 解析与 HTML 清理，表格、公式和图表均在原位排版。点击块后回到该块源码，不提供单元格级可视化表格编辑。
+CodeMirror 6 统一承载普通文本、Markdown、JSON/JSONC/GeoJSON 与 CSV 源码编辑。标签保存各自 EditorState 与撤销历史，只有当前文档创建编辑视图。正文不逐键复制到 Vue 响应式状态。Markdown 提供源码、按块排版与编辑的原位模式、分屏预览；原位和分屏共用 Markdown 解析与 HTML 清理，表格、公式和图表均在原位排版。点击块后回到该块源码，不提供单元格级可视化表格编辑。
 
 ## 视觉与排版
 
@@ -18,11 +18,14 @@ CodeMirror 6 统一承载普通文本、JSON/JSONC、Markdown。标签保存各�
 
 | 模块 | 职责 |
 | --- | --- |
-| Vue 3 + TypeScript | 标签、工具栏、大纲、主题、交互反馈 |
+| Vue 3 + TypeScript | 标签、工具栏、大纲、主题、虚拟预览与交互反馈 |
 | CodeMirror 6 | 文档、选区、撤销、多光标、搜索与语法扩展 |
-| Markdown-it + DOMPurify | Markdown 预览与 HTML 清理 |
+| Markdown-it + highlight.js + KaTeX + DOMPurify | Markdown 预览、代码高亮、公式与 HTML 清理 |
+| Mermaid + flowchart.js | 按需懒加载的图表本地渲染与 SVG 消毒缓存 |
 | jsonc-parser + Worker | JSON 文本修改计算，不转换数值对象 |
-| Tauri 2 + Rust | 原生文件对话框、编码、文件保存与恢复 |
+| Papa Parse + Worker | 后台流式 CSV 索引与可见行列虚拟表格 |
+| docx + pdfmake | 按需懒加载的 Word / PDF 本地导出 |
+| Tauri 2 + Rust | 原生文件对话框、编码、文件保存、二进制导出与会话恢复 |
 
 JSON 格式化在 Worker 中计算文本 edits，通过单次编辑事务应用；文档在等待期间变化时丢弃旧结果。严格 JSON 与带注释 JSONC 分开校验，保留大整数和重复键的原始字面值。
 

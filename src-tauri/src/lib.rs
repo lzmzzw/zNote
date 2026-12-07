@@ -3,52 +3,158 @@ mod document;
 #[cfg(any(target_os = "macos", test))]
 mod macos;
 mod recovery;
-use commands::{native_export, native_make_writable, native_open, native_read_only, native_save};
+
+use commands::{
+    native_export, native_make_writable, native_open, native_read_only, native_revoke_path,
+    native_save,
+};
 use document::Document;
-use recovery::{recovery_load, recovery_save};
+use recovery::{recovery_load, recovery_save, RecoveryState};
 use std::{
-    collections::HashSet,
-    path::{Path, PathBuf},
-    sync::{Arc, Mutex},
+    collections::{HashMap, HashSet},
+    path::{Component, Path, PathBuf},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Mutex,
+    },
 };
 use tauri::{Emitter, Manager, State};
-#[derive(Default)]
-struct Access(Arc<Mutex<HashSet<PathBuf>>>);
+
+/// 归一化路径比较键：存在时优先 canonicalize；Windows 去除 `\\?\` 前缀并按小写折合。
+pub(crate) fn canonical_key(path: &Path) -> PathBuf {
+    let resolved = std::fs::canonicalize(path).unwrap_or_else(|_| lexical_normalize(path));
+    #[cfg(windows)]
+    {
+        let text = resolved.to_string_lossy();
+        let stripped = text
+            .strip_prefix(r"\\?\UNC\")
+            .map(|rest| format!(r"\\{rest}"))
+            .or_else(|| text.strip_prefix(r"\\?\").map(str::to_owned))
+            .unwrap_or_else(|| text.into_owned());
+        PathBuf::from(stripped.to_lowercase())
+    }
+    #[cfg(not(windows))]
+    {
+        resolved
+    }
+}
+
+fn lexical_normalize(path: &Path) -> PathBuf {
+    let mut normalized = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                normalized.pop();
+            }
+            other => normalized.push(other.as_os_str()),
+        }
+    }
+    normalized
+}
+
+#[derive(Default, Clone)]
+pub(crate) struct Access(pub(crate) Arc<Mutex<HashMap<PathBuf, PathBuf>>>);
+
+impl Access {
+    pub(crate) fn insert(&self, path: &Path) -> Result<(), String> {
+        let key = canonical_key(path);
+        self.0
+            .lock()
+            .map_err(|_| "路径状态不可用")?
+            .insert(key, path.to_path_buf());
+        Ok(())
+    }
+
+    pub(crate) fn contains(&self, path: &Path) -> Result<bool, String> {
+        let key = canonical_key(path);
+        Ok(self
+            .0
+            .lock()
+            .map_err(|_| "路径状态不可用")?
+            .contains_key(&key))
+    }
+
+    pub(crate) fn remove(&self, path: &Path) -> Result<(), String> {
+        let key = canonical_key(path);
+        self.0.lock().map_err(|_| "路径状态不可用")?.remove(&key);
+        Ok(())
+    }
+
+    pub(crate) fn retain_paths(&self, active_paths: &[String]) -> Result<(), String> {
+        let allowed_keys: HashSet<PathBuf> = active_paths
+            .iter()
+            .map(|value| canonical_key(Path::new(value)))
+            .collect();
+        self.0
+            .lock()
+            .map_err(|_| "路径状态不可用")?
+            .retain(|key, _| allowed_keys.contains(key));
+        Ok(())
+    }
+
+    pub(crate) fn list_strings(&self) -> Result<Vec<String>, String> {
+        let guard = self.0.lock().map_err(|_| "路径状态不可用")?;
+        let mut paths: Vec<String> = guard
+            .values()
+            .map(|p| p.to_string_lossy().into_owned())
+            .collect();
+        paths.sort();
+        Ok(paths)
+    }
+}
 
 #[derive(Default)]
-struct Writes(Arc<Mutex<()>>);
+pub(crate) struct Writes(pub(crate) Arc<Mutex<()>>);
 
-async fn blocking<T: Send + 'static>(
+#[derive(Default)]
+pub(crate) struct FrontendReady(pub(crate) Arc<AtomicBool>);
+
+#[tauri::command]
+fn native_frontend_ready(ready: State<'_, FrontendReady>) {
+    ready.0.store(true, Ordering::SeqCst);
+}
+
+pub(crate) async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
     tauri::async_runtime::spawn_blocking(work)
         .await
         .map_err(|error| format!("后台文件任务失败: {error}"))?
 }
+
 #[derive(Default)]
 struct OpenRequests(Mutex<Vec<PathBuf>>);
+
+const MAX_QUEUED_OPEN_FILES: usize = 16;
 
 fn queue_open_paths(
     requests: &OpenRequests,
     args: impl IntoIterator<Item = PathBuf>,
-    cwd: &Path,
+    cwd: Option<&Path>,
 ) -> bool {
     let Ok(mut pending) = requests.0.lock() else {
         return false;
     };
     let initial_len = pending.len();
+    let mut existing_keys: HashSet<PathBuf> = pending.iter().map(|p| canonical_key(p)).collect();
     for arg in args {
-        if pending.len() >= 16 {
+        if pending.len() >= MAX_QUEUED_OPEN_FILES {
             break;
         }
         let path = if arg.is_absolute() {
             arg
+        } else if let Some(base) = cwd {
+            base.join(arg)
         } else {
-            cwd.join(arg)
+            continue;
         };
         // 文件名不决定能否作为文本打开；实际读取仍执行大小和无损解码校验。
-        if path.is_file() && !pending.contains(&path) {
-            pending.push(path);
+        if path.is_file() {
+            let key = canonical_key(&path);
+            if existing_keys.insert(key) {
+                pending.push(path);
+            }
         }
     }
     pending.len() > initial_len
@@ -66,7 +172,7 @@ async fn native_take_open_requests(
     access: State<'_, Access>,
 ) -> Result<OpenedDocuments, String> {
     let paths = std::mem::take(&mut *requests.0.lock().map_err(|_| "待打开文件状态不可用")?);
-    let access = Access(access.0.clone());
+    let access = access.inner().clone();
     blocking(move || read_open_requests(paths, &access)).await
 }
 
@@ -78,7 +184,7 @@ fn read_open_requests(paths: Vec<PathBuf>, access: &Access) -> Result<OpenedDocu
     for path in paths {
         match document::read(&path) {
             Ok(doc) => {
-                access.0.lock().map_err(|_| "路径状态不可用")?.insert(path);
+                access.insert(&path)?;
                 result.documents.push(doc);
             }
             Err(error) => result.errors.push(format!(
@@ -89,16 +195,17 @@ fn read_open_requests(paths: Vec<PathBuf>, access: &Access) -> Result<OpenedDocu
     }
     Ok(result)
 }
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            let cwd_path = (!cwd.is_empty()).then(|| PathBuf::from(&cwd));
             if queue_open_paths(
                 &app.state::<OpenRequests>(),
                 args.into_iter().skip(1).map(PathBuf::from),
-                Path::new(&cwd),
+                cwd_path.as_deref(),
             ) {
                 let _ = app.emit("associated-file-open", ());
             }
@@ -111,14 +218,16 @@ pub fn run() {
         .manage(Access::default())
         .manage(Writes::default())
         .manage(OpenRequests::default())
+        .manage(RecoveryState::default())
+        .manage(FrontendReady::default())
         .setup(|app| {
             #[cfg(target_os = "macos")]
             macos::setup(app.handle())?;
-            let cwd = std::env::current_dir()?;
+            let cwd = std::env::current_dir().ok();
             queue_open_paths(
                 &app.state::<OpenRequests>(),
                 std::env::args_os().skip(1).map(PathBuf::from),
-                &cwd,
+                cwd.as_deref(),
             );
             Ok(())
         })
@@ -128,7 +237,9 @@ pub fn run() {
             native_save,
             native_read_only,
             native_make_writable,
+            native_revoke_path,
             native_export,
+            native_frontend_ready,
             recovery_load,
             recovery_save
         ])
@@ -155,9 +266,34 @@ mod association_tests {
         let result = read_open_requests(vec![path.clone(), binary.clone()], &access).unwrap();
         assert_eq!(result.documents.len(), 1);
         assert_eq!(result.errors.len(), 1);
-        let approved = access.0.lock().unwrap();
-        assert!(approved.contains(&path));
-        assert!(!approved.contains(&binary));
+        assert!(access.contains(&path).unwrap());
+        assert!(!access.contains(&binary).unwrap());
+    }
+
+    #[test]
+    fn access_normalizes_paths_and_prunes_closed_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let first = dir.path().join("Note.txt");
+        let second = dir.path().join("Other.txt");
+        std::fs::write(&first, "one").unwrap();
+        std::fs::write(&second, "two").unwrap();
+        let access = Access::default();
+        access.insert(&first).unwrap();
+        access.insert(&second).unwrap();
+        #[cfg(windows)]
+        {
+            let lower = PathBuf::from(first.to_string_lossy().to_lowercase());
+            assert!(access.contains(&lower).unwrap());
+        }
+        access
+            .retain_paths(&[
+                first.to_string_lossy().into_owned(),
+                dir.path().join("forged.txt").to_string_lossy().into_owned(),
+            ])
+            .unwrap();
+        assert!(access.contains(&first).unwrap());
+        assert!(!access.contains(&second).unwrap());
+        assert!(!access.contains(&dir.path().join("forged.txt")).unwrap());
     }
 
     #[test]
@@ -177,7 +313,7 @@ mod association_tests {
                 PathBuf::from("image.png"),
                 PathBuf::from("missing.txt")
             ],
-            dir.path()
+            Some(dir.path())
         ));
         assert_eq!(
             requests.0.lock().unwrap().as_slice(),
@@ -213,7 +349,7 @@ mod association_tests {
         paths.push(PathBuf::from("Dockerfile"));
         paths.push(PathBuf::from("missing.py"));
         paths.push(dir.path().to_path_buf());
-        assert!(queue_open_paths(&requests, paths, dir.path()));
+        assert!(queue_open_paths(&requests, paths, Some(dir.path())));
         let queued = requests.0.lock().unwrap();
         assert_eq!(queued.len(), names.len() + 1);
         for path in &queued[..names.len()] {

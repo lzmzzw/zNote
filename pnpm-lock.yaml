@@ -86,9 +86,6 @@ dependencies:
   pdfmake:
     specifier: 0.2.20
     version: 0.2.20
-  prettier:
-    specifier: ^3.9.9
-    version: 3.9.9
   vue:
     specifier: ^3.5.43
     version: 3.5.43(typescript@5.9.3)
@@ -3144,12 +3141,6 @@ packages:
       nanoid: 3.3.19
       picocolors: 1.1.1
       source-map-js: 1.2.1
-
-  /prettier@3.9.9:
-    resolution: {integrity: sha512-Z/CJHIkdujO/OtN7nXUii0Rf3VT5SRuhjBA82Xvu2XhBUgX3nhP67T0LHceBdQLex7OOFGTox+Q5Yg8Jk2Qivg==}
-    engines: {node: '>=14'}
-    hasBin: true
-    dev: false
 
   /process-nextick-args@2.0.1:
     resolution: {integrity: sha512-3ouUOpQhtgrbOa17J7+uxOTpITYWaGP7/AhoR3+A+/1e9skrzelGi/dXzEYyvbxubEF6Wn2ypscTKiKJFFn1ag==}
