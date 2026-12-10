@@ -1,7 +1,59 @@
 import type { EditorView } from '@codemirror/view';
 import { clampLine } from '../document';
 
-interface SourceAnchor { el: HTMLElement; hasRange: boolean; from: number; to: number; start: number; end: number; span: number }
+export interface SourceAnchor { el: HTMLElement; hasRange: boolean; from: number; to: number; start: number; end: number; span: number }
+
+export function findBestAnchorIndex(items: readonly Omit<SourceAnchor, 'el'>[], pos: number, line: number): number {
+  if (!items.length) return -1;
+  if (items[0].hasRange) {
+    let loPos = 0, hi = items.length - 1;
+    while (loPos < hi) {
+      const mid = (loPos + hi + 1) >> 1;
+      if (items[mid].from <= pos) loPos = mid;
+      else hi = mid - 1;
+    }
+    let best = -1, bestLineDist = Infinity, bestCharDist = Infinity, bestEdge = Infinity;
+    const check = (start: number, end: number) => {
+      for (let i = Math.max(0, start), last = Math.min(items.length - 1, end); i <= last; i++) {
+        const it = items[i];
+        const lineDist = line < it.start ? it.start - line : line > it.end ? line - it.end : 0;
+        const charDist = pos < it.from ? it.from - pos : pos > it.to ? pos - it.to : 0;
+        const edge = it.from < it.to && pos === it.to ? 1 : 0;
+        if (
+          lineDist < bestLineDist ||
+          (lineDist === bestLineDist && (charDist < bestCharDist || (charDist === bestCharDist && edge < bestEdge)))
+        ) {
+          best = i; bestLineDist = lineDist; bestCharDist = charDist; bestEdge = edge;
+        }
+      }
+    };
+    check(loPos - 1, loPos + 1);
+    if (bestLineDist > 0) {
+      let loLine = 0;
+      hi = items.length - 1;
+      while (loLine < hi) {
+        const mid = (loLine + hi + 1) >> 1;
+        if (items[mid].start <= line) loLine = mid;
+        else hi = mid - 1;
+      }
+      check(loLine - 1, loLine + 1);
+    }
+    return best;
+  }
+  let lo = 0, hi = items.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (items[mid].start <= line) lo = mid;
+    else hi = mid - 1;
+  }
+  let best = -1, bestDist = Infinity, bestSpan = Infinity;
+  for (let i = Math.max(0, lo - 16), end = Math.min(items.length - 1, lo + 4); i <= end; i++) {
+    const it = items[i];
+    const dist = line < it.start ? it.start - line : line > it.end ? line - it.end : 0;
+    if (dist < bestDist || (dist === bestDist && it.span < bestSpan)) { best = i; bestDist = dist; bestSpan = it.span; }
+  }
+  return best;
+}
 
 export function createPreviewSync(getEditor: () => EditorView | undefined, getPreview: () => HTMLElement | undefined) {
   let pendingSrc: number | null = null, pendingPrev: number | null = null;
@@ -10,7 +62,11 @@ export function createPreviewSync(getEditor: () => EditorView | undefined, getPr
   let lastSelected: HTMLElement | null = null;
 
   function sourceItems(host: HTMLElement): SourceAnchor[] {
-    if (cachedItems && cachedHost === host && (!cachedItems.length || cachedItems[0].el.isConnected)) return cachedItems;
+    if (
+      cachedItems &&
+      cachedHost === host &&
+      (!cachedItems.length || (cachedItems[0].el.isConnected && cachedItems[cachedItems.length - 1].el.isConnected))
+    ) return cachedItems;
     cachedHost = host;
     return (cachedItems = Array.from(host.querySelectorAll<HTMLElement>('[data-source-start]'), (el) => {
       const hasRange = el.dataset.sourceFrom !== undefined;
@@ -75,21 +131,8 @@ export function createPreviewSync(getEditor: () => EditorView | undefined, getPr
     else host.querySelector('.preview-selected')?.classList.remove('preview-selected');
     lastSelected = null;
     const items = sourceItems(host);
-    if (!items.length) return;
-    let lo = 0, hi = items.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1, it = items[mid];
-      if ((it.hasRange ? it.from : it.start) <= (it.hasRange ? pos : line)) lo = mid;
-      else hi = mid - 1;
-    }
-    let best: HTMLElement | null = null, bestDist = Infinity, bestSpan = Infinity;
-    for (let i = Math.max(0, lo - 16), end = Math.min(items.length - 1, lo + 4); i <= end; i++) {
-      const it = items[i];
-      const dist = it.hasRange
-        ? (pos < it.from ? it.from - pos : pos >= it.to ? pos - it.to + 1 : 0)
-        : (line < it.start ? it.start - line : line > it.end ? line - it.end : 0);
-      if (dist < bestDist || (dist === bestDist && it.span < bestSpan)) { best = it.el; bestDist = dist; bestSpan = it.span; }
-    }
+    const bestIndex = findBestAnchorIndex(items, pos, line);
+    const best = bestIndex >= 0 ? items[bestIndex].el : null;
     if (best) { best.classList.add('preview-selected'); lastSelected = best; }
   }
 

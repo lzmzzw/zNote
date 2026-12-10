@@ -18,7 +18,7 @@ import { markdownHeadings, parseMarkdownDocument } from './preview';
 import { invokeNativeOpen, invokeNativeSave, readRecoveryBlob, writeRecoveryBlob } from './ipc';
 import { buildOutline, visibleOutline, type OutlineNode } from './outline';
 import { defaultCsvOptions, type CsvOptions } from './csv-options';
-import { buildJsonPreview, type JsonPreviewRow } from './json-preview';
+import { buildJsonPreview, findJsonPreviewRowIndex, type JsonPreviewRow } from './json-preview';
 import { compactJsonc, formatJsonc } from './format';
 import { liveMarkdownBlocks } from './live-markdown';
 import { hydrateDiagrams } from './diagram';
@@ -56,7 +56,7 @@ const normPath = (p: string) => p.replace(/^\\\\\?\\/, '').replace(/\//g, '\\').
 const samePath = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && (isMac ? a === b : normPath(a) === normPath(b));
 
 const notes = shallowRef<Note[]>([]);
-const activeId = ref(0), mode = ref<DisplayMode>('live'), busy = ref(false), count = ref(0), cursorOffset = ref(0), gutterWidth = ref(37);
+const activeId = ref(0), mode = ref<DisplayMode>('live'), busy = ref(false), count = ref(0), cursorOffset = ref(0), cursorLine = ref(1), gutterWidth = ref(37);
 const position = ref('行 1，列 1'), preview = ref(''), jsonPreviewText = ref('');
 const menu = ref<MenuName>(null), settings = ref<'general' | 'markdown' | 'csv' | null>(null);
 const aboutOpen = ref(false), outlineCollapsed = ref(false), closingWindow = ref(false), jsonValid = ref(false);
@@ -88,6 +88,11 @@ const isCsv = computed(() => currentFormat.value === 'csv'), isMarkdown = comput
 const isSplit = computed(() => mode.value === 'split' && (isCsv.value || (!large.value && (isMarkdown.value || isJson.value))));
 const canExport = computed(() => !busy.value && !large.value && isMarkdown.value);
 const jsonPreviewMode = computed(() => jsonPreviewModes.value[activeId.value]);
+const jsonSelectedIndex = computed(() =>
+  mode.value === 'split' && !large.value && isJson.value && !jsonPreviewMode.value
+    ? findJsonPreviewRowIndex(jsonRows.value, cursorOffset.value, cursorLine.value)
+    : -1,
+);
 const sourceWrapping = computed(() => wrappingOverrides.value[activeId.value] ?? !large.value);
 const allHeadings = computed(() => visibleOutline(headings.value, new Set()));
 const visibleHeadings = computed(() => visibleOutline(headings.value, new Set(collapsedHeadings.value[activeId.value] ?? [])));
@@ -210,8 +215,8 @@ function stateFor(text: string, format: NoteFormat, tabMode: DisplayMode, editor
         }
         if (u.selectionSet || u.docChanged) {
           const p = u.state.selection.main.head, line = u.state.doc.lineAt(p);
-          cursorOffset.value = p; position.value = `行 ${line.number}，列 ${p - line.from + 1}`; count.value = u.state.doc.length;
-          if (mode.value === 'split' && !large.value) previewSync.highlight();
+          cursorOffset.value = p; cursorLine.value = line.number; position.value = `行 ${line.number}，列 ${p - line.from + 1}`; count.value = u.state.doc.length;
+          if (mode.value === 'split' && !large.value && isMarkdown.value) previewSync.highlight();
         }
         if (u.selectionSet && !u.docChanged) scheduleRecovery(3000);
         const searchOpen = searchPanelOpen(u.state);
@@ -245,7 +250,7 @@ function selectNote(note: Note) {
   view?.setState(note.state); appliedConfig.initialized = false;
   previewSync.reset(); reconfigure(); refreshDerived(); observeGutter();
   const head = note.state.selection.main.head, line = note.state.doc.lineAt(head);
-  cursorOffset.value = head; position.value = `行 ${line.number}，列 ${head - line.from + 1}`;
+  cursorOffset.value = head; cursorLine.value = line.number; position.value = `行 ${line.number}，列 ${head - line.from + 1}`;
   void nextTick(() => {
     if (token !== scrollRestoreToken) return;
     if (active.value !== note || !view || (isCsv.value && mode.value === 'live')) { restoringScroll = false; return; }
@@ -313,7 +318,7 @@ function refreshDerived() {
     const strict = !/\.jsonc$/i.test(note.name), res = buildJsonPreview(text, strict);
     jsonRows.value = res.rows; jsonValid.value = res.valid;
     jsonPreviewText.value = res.valid && jsonPreviewMode.value ? (jsonPreviewMode.value === 'compact' ? compactJsonc(text, strict) : formatJsonc(text, strict)) : '';
-    void nextTick(() => { previewSync.highlight(); onSourceScroll(); });
+    void nextTick(() => { onSourceScroll(); });
   }
 }
 
@@ -700,7 +705,7 @@ onBeforeUnmount(() => {
           </div>
           <DesktopSplitter v-if="isSplit" :model-value="effectiveSplitPercent" :min="splitMin" :max="100 - splitMin" :reset-value="50" :step="1" unit="percent" :pixels-per-unit="writingWidth / 100" label="编辑与预览比例" @update:model-value="setSplitPercent" />
           <article v-if="mode === 'split' && !large && isMarkdown" ref="markdownPreviewHost" class="preview" aria-label="Markdown 预览" @scroll="onPreviewScroll" @click.prevent="onPreviewClick" @auxclick.prevent v-html="preview"></article>
-          <JsonPreviewPane v-if="mode === 'split' && !large && isJson" ref="jsonPreviewPane" :rows="jsonRows" :valid="jsonValid" :preview-mode="jsonPreviewMode" :preview-text="jsonPreviewText" :font-size="documentFontSize" @set-mode="setJsonPreviewMode" @scroll="onPreviewScroll" @click="onPreviewClick" />
+          <JsonPreviewPane v-if="mode === 'split' && !large && isJson" ref="jsonPreviewPane" :rows="jsonRows" :valid="jsonValid" :preview-mode="jsonPreviewMode" :preview-text="jsonPreviewText" :font-size="documentFontSize" :selected-index="jsonSelectedIndex" @set-mode="setJsonPreviewMode" @scroll="onPreviewScroll" @click="onPreviewClick" />
           <CsvPreview v-if="mode !== 'source' && isCsv && active && csvDocument" :key="activeId" ref="csvPreview" :document-id="activeId" :doc="csvDocument" :options="active.csvOptions" :widths="active.csvColumnWidths" :font-size="documentFontSize" :selected-line="csvSelectedLine" :scroll-top="active.previewScrollTop" :style="mode === 'live' ? { borderLeft: 'none' } : undefined" @widths="setCsvWidths" @locate="locateCsvLine" @scroll="onCsvScroll" @context="showContext" @copy="copyText" @error="notify($event, { error: true })" />
         </div>
         <AppFooter :is-markdown="isMarkdown" :is-csv="isCsv" :focus-mode="focusMode" :outline-collapsed="outlineCollapsed" :gutter-width="gutterWidth" :large="large" :busy="busy" :mode="mode" :position="position" :count="count" :encoding="active?.encoding" @toggle-outline="outlineCollapsed = !outlineCollapsed" @encoding="setEncoding" />

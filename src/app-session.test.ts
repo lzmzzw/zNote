@@ -721,6 +721,50 @@ describe('regional context menus', () => {
     await choose('复制属性名');
     expect(writeText).toHaveBeenLastCalledWith('id');
   });
+  it('syncs JSON split preview selection with cursor at trailing comma, indentation, and preview clicks', async () => {
+    const source = [
+      '{',
+      '  "kind": "event",',
+      '  "meta": {',
+      '    "subEvents": [',
+      '      "异常徘徊",',
+      '      "超时滞留"',
+      '    ],',
+      '    "triggerMode": "small_model"',
+      '  }',
+      '}',
+    ].join('\n');
+    await mount();
+    await openDoc('event.json', source);
+
+    const selectedText = () => root.querySelector('.json-preview-row.preview-selected')?.textContent?.trim();
+    const moveCursor = async (anchor: number) => {
+      editor().dispatch({ selection: { anchor } });
+      await nextTick();
+    };
+
+    const itemStart = source.indexOf('"异常徘徊"');
+    const itemLineStart = source.lastIndexOf('\n', itemStart) + 1;
+    const afterComma = itemStart + '"异常徘徊",'.length;
+    await moveCursor(afterComma);
+    expect(selectedText()).toBe('"异常徘徊"');
+
+    await moveCursor(itemLineStart);
+    expect(selectedText()).toBe('"异常徘徊"');
+
+    const closeAfterComma = source.indexOf('],') + 2;
+    await moveCursor(closeAfterComma);
+    expect(selectedText()).toBe(']');
+
+    // Clicking a parent container row selects it and still copies the full array/node via context menu
+    const subEventsRow = [...root.querySelectorAll<HTMLElement>('.json-preview-row')].find((r) => r.textContent?.includes('subEvents:'))!;
+    subEventsRow.click();
+    await nextTick();
+    expect(selectedText()).toBe('subEvents: [');
+    await rightClick(subEventsRow);
+    await choose('复制值');
+    expect(writeText).toHaveBeenLastCalledWith('[\n      "异常徘徊",\n      "超时滞留"\n    ]');
+  });
   it('shows compact and expanded JSON text without changing the source, and copies the visible preview', async () => {
     const source = '{ "id": 9007199254740993, "id": 2 }';
     await mount();

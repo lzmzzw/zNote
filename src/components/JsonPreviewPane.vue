@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import type { JsonPreviewRow } from '../json-preview';
 import { rowViewport } from './csv-viewport';
 
-const props = defineProps<{ rows: JsonPreviewRow[]; valid: boolean; previewMode?: 'compact' | 'expanded'; previewText: string; fontSize: number }>();
+const props = defineProps<{ rows: JsonPreviewRow[]; valid: boolean; previewMode?: 'compact' | 'expanded'; previewText: string; fontSize: number; selectedIndex?: number }>();
 const emit = defineEmits<{ 'set-mode': [mode: 'compact' | 'expanded']; scroll: []; click: [event: MouseEvent] }>();
 const sectionEl = ref<HTMLElement>();
 const scrollTop = ref(0);
@@ -49,10 +49,10 @@ defineExpose({ element: sectionEl });
             v-for="item in visibleRows"
             :key="item.index"
             class="json-preview-row"
-            :class="`json-${item.row.kind}`"
+            :class="[`json-${item.row.kind}`, { 'preview-selected': item.index === selectedIndex }]"
             :data-row-index="item.index"
             :data-source-start="item.row.line"
-            :data-source-end="item.row.line"
+            :data-source-end="item.row.endLine ?? item.row.line"
             :data-source-from="item.row.from"
             :data-source-to="item.row.to"
             :style="{ paddingLeft: `${item.row.depth * 18}px`, ...(isVirtualized ? { minHeight: `${rowHeight}px` } : {}) }"
