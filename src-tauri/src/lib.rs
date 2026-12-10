@@ -2,6 +2,8 @@ mod commands;
 mod document;
 #[cfg(any(target_os = "macos", test))]
 mod macos;
+#[cfg(test)]
+mod pbt_tests;
 mod recovery;
 
 use commands::{
@@ -9,96 +11,79 @@ use commands::{
     native_save,
 };
 use document::Document;
-use recovery::{recovery_load, recovery_save, RecoveryState};
+use recovery::{recovery_load, recovery_read_blob, recovery_save, recovery_write_blob, RecoveryState};
 use std::{
     collections::{HashMap, HashSet},
     path::{Component, Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
-        Arc, Mutex,
+        Arc, Mutex, MutexGuard,
     },
 };
-use tauri::{Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 
 /// 归一化路径比较键：存在时优先 canonicalize；Windows 去除 `\\?\` 前缀并按小写折合。
 pub(crate) fn canonical_key(path: &Path) -> PathBuf {
     let resolved = std::fs::canonicalize(path).unwrap_or_else(|_| lexical_normalize(path));
     #[cfg(windows)]
     {
-        let text = resolved.to_string_lossy();
-        let stripped = text
-            .strip_prefix(r"\\?\UNC\")
+        let lower = resolved.to_string_lossy().to_lowercase();
+        let stripped = lower
+            .strip_prefix(r"\\?\unc\")
             .map(|rest| format!(r"\\{rest}"))
-            .or_else(|| text.strip_prefix(r"\\?\").map(str::to_owned))
-            .unwrap_or_else(|| text.into_owned());
-        PathBuf::from(stripped.to_lowercase())
+            .or_else(|| lower.strip_prefix(r"\\?\").map(str::to_owned))
+            .unwrap_or(lower);
+        PathBuf::from(stripped)
     }
     #[cfg(not(windows))]
-    {
-        resolved
-    }
+    resolved
 }
 
 fn lexical_normalize(path: &Path) -> PathBuf {
-    let mut normalized = PathBuf::new();
-    for component in path.components() {
-        match component {
+    let mut out = PathBuf::new();
+    for c in path.components() {
+        match c {
             Component::CurDir => {}
-            Component::ParentDir => {
-                normalized.pop();
-            }
-            other => normalized.push(other.as_os_str()),
+            Component::ParentDir => match out.components().next_back() {
+                Some(Component::Normal(_)) => { out.pop(); }
+                Some(Component::RootDir | Component::Prefix(_)) => {}
+                _ => out.push(c.as_os_str()),
+            },
+            other => out.push(other.as_os_str()),
         }
     }
-    normalized
+    out
 }
 
 #[derive(Default, Clone)]
 pub(crate) struct Access(pub(crate) Arc<Mutex<HashMap<PathBuf, PathBuf>>>);
 
 impl Access {
+    fn lock(&self) -> Result<MutexGuard<'_, HashMap<PathBuf, PathBuf>>, String> {
+        self.0.lock().map_err(|_| "路径状态不可用".into())
+    }
     pub(crate) fn insert(&self, path: &Path) -> Result<(), String> {
-        let key = canonical_key(path);
-        self.0
-            .lock()
-            .map_err(|_| "路径状态不可用")?
-            .insert(key, path.to_path_buf());
+        self.lock()?.insert(canonical_key(path), path.to_path_buf());
         Ok(())
     }
-
     pub(crate) fn contains(&self, path: &Path) -> Result<bool, String> {
-        let key = canonical_key(path);
-        Ok(self
-            .0
-            .lock()
-            .map_err(|_| "路径状态不可用")?
-            .contains_key(&key))
+        Ok(self.lock()?.contains_key(&canonical_key(path)))
     }
-
     pub(crate) fn remove(&self, path: &Path) -> Result<(), String> {
-        let key = canonical_key(path);
-        self.0.lock().map_err(|_| "路径状态不可用")?.remove(&key);
+        self.lock()?.remove(&canonical_key(path));
         Ok(())
     }
-
     pub(crate) fn retain_paths(&self, active_paths: &[String]) -> Result<(), String> {
-        let allowed_keys: HashSet<PathBuf> = active_paths
-            .iter()
-            .map(|value| canonical_key(Path::new(value)))
-            .collect();
-        self.0
-            .lock()
-            .map_err(|_| "路径状态不可用")?
-            .retain(|key, _| allowed_keys.contains(key));
+        let keep: HashSet<PathBuf> = active_paths.iter().map(|v| canonical_key(Path::new(v))).collect();
+        self.lock()?.retain(|k, _| keep.contains(k));
         Ok(())
     }
-
+    pub(crate) fn clear(&self) -> Result<(), String> {
+        self.lock()?.clear();
+        Ok(())
+    }
     pub(crate) fn list_strings(&self) -> Result<Vec<String>, String> {
-        let guard = self.0.lock().map_err(|_| "路径状态不可用")?;
-        let mut paths: Vec<String> = guard
-            .values()
-            .map(|p| p.to_string_lossy().into_owned())
-            .collect();
+        let mut paths: Vec<String> = self.lock()?.values().map(|p| p.to_string_lossy().into_owned()).collect();
         paths.sort();
         Ok(paths)
     }
@@ -106,9 +91,10 @@ impl Access {
 
 #[derive(Default)]
 pub(crate) struct Writes(pub(crate) Arc<Mutex<()>>);
-
 #[derive(Default)]
 pub(crate) struct FrontendReady(pub(crate) Arc<AtomicBool>);
+#[derive(Default)]
+struct OpenRequests(Mutex<Vec<PathBuf>>);
 
 #[tauri::command]
 fn native_frontend_ready(ready: State<'_, FrontendReady>) {
@@ -120,11 +106,16 @@ pub(crate) async fn blocking<T: Send + 'static>(
 ) -> Result<T, String> {
     tauri::async_runtime::spawn_blocking(work)
         .await
-        .map_err(|error| format!("后台文件任务失败: {error}"))?
+        .map_err(|e| format!("后台文件任务失败: {e}"))?
 }
 
-#[derive(Default)]
-struct OpenRequests(Mutex<Vec<PathBuf>>);
+pub(crate) fn focus_main<R: Runtime>(app: &AppHandle<R>) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.show();
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
+}
 
 const MAX_QUEUED_OPEN_FILES: usize = 16;
 
@@ -133,31 +124,17 @@ fn queue_open_paths(
     args: impl IntoIterator<Item = PathBuf>,
     cwd: Option<&Path>,
 ) -> bool {
-    let Ok(mut pending) = requests.0.lock() else {
-        return false;
-    };
-    let initial_len = pending.len();
-    let mut existing_keys: HashSet<PathBuf> = pending.iter().map(|p| canonical_key(p)).collect();
+    let Ok(mut pending) = requests.0.lock() else { return false };
+    let initial = pending.len();
+    let mut keys: HashSet<PathBuf> = pending.iter().map(|p| canonical_key(p)).collect();
     for arg in args {
-        if pending.len() >= MAX_QUEUED_OPEN_FILES {
-            break;
-        }
-        let path = if arg.is_absolute() {
-            arg
-        } else if let Some(base) = cwd {
-            base.join(arg)
-        } else {
-            continue;
-        };
-        // 文件名不决定能否作为文本打开；实际读取仍执行大小和无损解码校验。
-        if path.is_file() {
-            let key = canonical_key(&path);
-            if existing_keys.insert(key) {
-                pending.push(path);
-            }
+        if pending.len() >= MAX_QUEUED_OPEN_FILES { break; }
+        let path = if arg.is_absolute() { arg } else if let Some(base) = cwd { base.join(arg) } else { continue };
+        if path.is_file() && keys.insert(canonical_key(&path)) {
+            pending.push(path);
         }
     }
-    pending.len() > initial_len
+    pending.len() > initial
 }
 
 #[derive(serde::Serialize)]
@@ -167,30 +144,20 @@ struct OpenedDocuments {
 }
 
 #[tauri::command]
-async fn native_take_open_requests(
+fn native_take_open_requests(
     requests: State<'_, OpenRequests>,
     access: State<'_, Access>,
 ) -> Result<OpenedDocuments, String> {
     let paths = std::mem::take(&mut *requests.0.lock().map_err(|_| "待打开文件状态不可用")?);
-    let access = access.inner().clone();
-    blocking(move || read_open_requests(paths, &access)).await
+    read_open_requests(paths, &access)
 }
 
 fn read_open_requests(paths: Vec<PathBuf>, access: &Access) -> Result<OpenedDocuments, String> {
-    let mut result = OpenedDocuments {
-        documents: Vec::new(),
-        errors: Vec::new(),
-    };
+    let mut result = OpenedDocuments { documents: Vec::new(), errors: Vec::new() };
     for path in paths {
         match document::read(&path) {
-            Ok(doc) => {
-                access.insert(&path)?;
-                result.documents.push(doc);
-            }
-            Err(error) => result.errors.push(format!(
-                "{}: {error}",
-                path.file_name().unwrap_or_default().to_string_lossy()
-            )),
+            Ok(doc) => { access.insert(&path)?; result.documents.push(doc); }
+            Err(error) => result.errors.push(format!("{}: {error}", path.file_name().unwrap_or_default().to_string_lossy())),
         }
     }
     Ok(result)
@@ -202,18 +169,10 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
             let cwd_path = (!cwd.is_empty()).then(|| PathBuf::from(&cwd));
-            if queue_open_paths(
-                &app.state::<OpenRequests>(),
-                args.into_iter().skip(1).map(PathBuf::from),
-                cwd_path.as_deref(),
-            ) {
+            if queue_open_paths(&app.state::<OpenRequests>(), args.into_iter().skip(1).map(PathBuf::from), cwd_path.as_deref()) {
                 let _ = app.emit("associated-file-open", ());
             }
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.show();
-                let _ = window.unminimize();
-                let _ = window.set_focus();
-            }
+            focus_main(app);
         }))
         .manage(Access::default())
         .manage(Writes::default())
@@ -224,24 +183,18 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             macos::setup(app.handle())?;
             let cwd = std::env::current_dir().ok();
-            queue_open_paths(
-                &app.state::<OpenRequests>(),
-                std::env::args_os().skip(1).map(PathBuf::from),
-                cwd.as_deref(),
-            );
+            queue_open_paths(&app.state::<OpenRequests>(), std::env::args_os().skip(1).map(PathBuf::from), cwd.as_deref());
             Ok(())
         })
+        .on_window_event(|window, event| {
+            if matches!(event, tauri::WindowEvent::Destroyed) {
+                window.state::<FrontendReady>().0.store(false, Ordering::SeqCst);
+            }
+        })
         .invoke_handler(tauri::generate_handler![
-            native_open,
-            native_take_open_requests,
-            native_save,
-            native_read_only,
-            native_make_writable,
-            native_revoke_path,
-            native_export,
-            native_frontend_ready,
-            recovery_load,
-            recovery_save
+            native_open, native_take_open_requests, native_save, native_read_only,
+            native_make_writable, native_revoke_path, native_export, native_frontend_ready,
+            recovery_load, recovery_save, recovery_write_blob, recovery_read_blob
         ])
         .build(tauri::generate_context!())
         .expect("无法启动 zNote")
@@ -330,13 +283,7 @@ mod association_tests {
     fn opens_arbitrary_text_names_and_rejects_binary_content_at_read_time() {
         let dir = tempfile::tempdir().unwrap();
         let names = [
-            "main.py",
-            "app.yml",
-            "app.yaml",
-            "Dockerfile",
-            "Main.java",
-            ".env",
-            "Makefile",
+            "main.py", "app.yml", "app.yaml", "Dockerfile", "Main.java", ".env", "Makefile",
             "unknown.custom-text",
         ];
         for name in names {
@@ -345,10 +292,7 @@ mod association_tests {
         std::fs::write(dir.path().join("binary.py"), [0, 1, 2]).unwrap();
         let requests = OpenRequests::default();
         let mut paths: Vec<PathBuf> = names.iter().map(PathBuf::from).collect();
-        paths.push(PathBuf::from("binary.py"));
-        paths.push(PathBuf::from("Dockerfile"));
-        paths.push(PathBuf::from("missing.py"));
-        paths.push(dir.path().to_path_buf());
+        paths.extend([PathBuf::from("binary.py"), PathBuf::from("Dockerfile"), PathBuf::from("missing.py"), dir.path().to_path_buf()]);
         assert!(queue_open_paths(&requests, paths, Some(dir.path())));
         let queued = requests.0.lock().unwrap();
         assert_eq!(queued.len(), names.len() + 1);
@@ -360,12 +304,8 @@ mod association_tests {
 
     #[test]
     fn windows_installer_does_not_declare_default_file_associations() {
-        let config: serde_json::Value =
-            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let config: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         assert!(config["bundle"].get("fileAssociations").is_none());
-        assert_eq!(
-            config["bundle"]["windows"]["nsis"]["installerHooks"],
-            "windows/open-with.nsh"
-        );
+        assert_eq!(config["bundle"]["windows"]["nsis"]["installerHooks"], "windows/open-with.nsh");
     }
 }

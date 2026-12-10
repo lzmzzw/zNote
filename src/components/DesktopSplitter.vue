@@ -2,16 +2,7 @@
 import { ref } from 'vue';
 
 const props = withDefaults(
-  defineProps<{
-    modelValue: number;
-    min: number;
-    max: number;
-    resetValue: number;
-    label: string;
-    unit?: 'px' | 'percent';
-    step?: number;
-    pixelsPerUnit?: number;
-  }>(),
+  defineProps<{ modelValue: number; min: number; max: number; resetValue: number; label: string; unit?: 'px' | 'percent'; step?: number; pixelsPerUnit?: number }>(),
   { unit: 'px', step: 8, pixelsPerUnit: 1 },
 );
 const emit = defineEmits<{ 'update:modelValue': [value: number] }>();
@@ -20,58 +11,35 @@ let activePointer: number | null = null;
 let startX = 0;
 let startValue = 0;
 
-function update(value: number) {
-  emit('update:modelValue', Math.min(props.max, Math.max(props.min, value)));
-}
-
-function onPointerDown(event: PointerEvent) {
-  if (event.button !== 0 || activePointer !== null) return;
-  event.preventDefault();
-  const element = event.currentTarget as HTMLElement;
-  element.focus({ preventScroll: true });
-  element.setPointerCapture(event.pointerId);
-  activePointer = event.pointerId;
-  startX = event.clientX;
+const update = (v: number) => emit('update:modelValue', Math.min(props.max, Math.max(props.min, v)));
+function onPointerDown(e: PointerEvent) {
+  if (e.button !== 0 || activePointer !== null) return;
+  e.preventDefault();
+  const el = e.currentTarget as HTMLElement;
+  el.focus({ preventScroll: true });
+  el.setPointerCapture(e.pointerId);
+  activePointer = e.pointerId;
+  startX = e.clientX;
   startValue = props.modelValue;
   dragging.value = true;
 }
-
-function onPointerMove(event: PointerEvent) {
-  if (event.pointerId !== activePointer) return;
-  if (props.pixelsPerUnit <= 0) return;
-  update(startValue + (event.clientX - startX) / props.pixelsPerUnit);
+function onPointerMove(e: PointerEvent) {
+  if (e.pointerId === activePointer && props.pixelsPerUnit > 0) update(startValue + (e.clientX - startX) / props.pixelsPerUnit);
 }
-
-function onPointerEnd(event: PointerEvent) {
-  if (event.pointerId !== activePointer) return;
+function onPointerEnd(e: PointerEvent) {
+  if (e.pointerId !== activePointer) return;
   activePointer = null;
   dragging.value = false;
-  const element = event.currentTarget as HTMLElement;
-  if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
+  const el = e.currentTarget as HTMLElement;
+  if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
 }
-
-function onKeydown(event: KeyboardEvent) {
-  let value: number;
-  const step = props.step * (event.shiftKey ? 5 : 1);
-  switch (event.key) {
-    case 'ArrowLeft':
-      value = props.modelValue - step;
-      break;
-    case 'ArrowRight':
-      value = props.modelValue + step;
-      break;
-    case 'Home':
-      value = props.min;
-      break;
-    case 'End':
-      value = props.max;
-      break;
-    default:
-      return;
-  }
-  event.preventDefault();
-  event.stopPropagation();
-  update(value);
+function onKeydown(e: KeyboardEvent) {
+  const step = props.step * (e.shiftKey ? 5 : 1);
+  const next = ({ ArrowLeft: props.modelValue - step, ArrowRight: props.modelValue + step, Home: props.min, End: props.max })[e.key];
+  if (next === undefined) return;
+  e.preventDefault();
+  e.stopPropagation();
+  update(next);
 }
 </script>
 

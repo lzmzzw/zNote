@@ -10,6 +10,7 @@ cargo alloc-stdlib 0.3.0 | BSD-3-Clause | https://github.com/dropbox/rust-alloc-
 cargo android_system_properties 0.1.6 | MIT OR Apache-2.0 | https://github.com/nical/android_system_properties
 cargo anyhow 1.0.104 | MIT OR Apache-2.0 | https://github.com/dtolnay/anyhow
 cargo arbitrary 1.4.2 | MIT OR Apache-2.0 | https://github.com/rust-fuzz/arbitrary/
+cargo arrayvec 0.7.9 | MIT OR Apache-2.0 | https://github.com/bluss/arrayvec
 cargo ashpd 0.11.1 | MIT | https://github.com/bilelmoussaoui/ashpd
 cargo async-broadcast 0.7.2 | MIT OR Apache-2.0 | https://github.com/smol-rs/async-broadcast
 cargo async-channel 2.5.0 | Apache-2.0 OR MIT | https://github.com/smol-rs/async-channel
@@ -30,14 +31,19 @@ cargo autocfg 1.5.1 | Apache-2.0 OR MIT | https://github.com/cuviper/autocfg
 cargo base64 0.21.7 | MIT OR Apache-2.0 | https://github.com/marshallpierce/rust-base64
 cargo base64 0.22.1 | MIT OR Apache-2.0 | https://github.com/marshallpierce/rust-base64
 cargo base64 0.23.1 | MIT OR Apache-2.0 | https://github.com/marshallpierce/rust-base64
+cargo bit-set 0.11.1 | Apache-2.0 OR MIT | https://github.com/contain-rs/bit-vec
 cargo bit-set 0.8.0 | Apache-2.0 OR MIT | https://github.com/contain-rs/bit-set
+cargo bit-vec 0.10.2 | Apache-2.0 OR MIT | https://github.com/contain-rs/bit-vec
 cargo bit-vec 0.8.0 | Apache-2.0 OR MIT | https://github.com/contain-rs/bit-vec
 cargo bitflags 1.3.2 | MIT/Apache-2.0 | https://github.com/bitflags/bitflags
 cargo bitflags 2.13.2 | MIT OR Apache-2.0 | https://github.com/bitflags/bitflags
+cargo blake3 1.8.9 | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception | https://github.com/BLAKE3-team/BLAKE3
 cargo block-buffer 0.10.4 | MIT OR Apache-2.0 | https://github.com/RustCrypto/utils
 cargo block2 0.6.2 | MIT | https://github.com/madsmtm/objc2
   该发布包根目录未包含单独许可文件，请参见上游仓库与包元数据。
 cargo blocking 1.7.0 | Apache-2.0 OR MIT | https://github.com/smol-rs/blocking
+cargo borsh 1.9.0 | MIT OR Apache-2.0 | https://github.com/near/borsh-rs
+cargo borsh-derive 1.9.0 | Apache-2.0 | https://github.com/near/borsh-rs
 cargo brotli 9.0.0 | BSD-3-Clause AND MIT | https://github.com/dropbox/rust-brotli
 cargo brotli-decompressor 6.0.1 | BSD-3-Clause/MIT | https://github.com/dropbox/rust-brotli-decompressor
 cargo bs58 0.5.1 | MIT/Apache-2.0 | https://github.com/Nullus157/bs58-rs
@@ -56,11 +62,14 @@ cargo cesu8 1.1.0 | Apache-2.0/MIT | https://github.com/emk/cesu8-rs
   该发布包根目录未包含单独许可文件，请参见上游仓库与包元数据。
 cargo cfb 0.14.0 | MIT | https://github.com/mdsteele/rust-cfb
 cargo cfb 0.7.3 | MIT | https://github.com/mdsteele/rust-cfb
+cargo cfg_aliases 0.2.2 | MIT | https://github.com/katharostech/cfg_aliases
 cargo cfg-expr 0.15.8 | MIT OR Apache-2.0 | https://github.com/EmbarkStudios/cfg-expr
 cargo cfg-if 1.0.5 | MIT OR Apache-2.0 | https://github.com/rust-lang/cfg-if
+cargo chacha20 0.10.2 | MIT OR Apache-2.0 | https://github.com/RustCrypto/stream-ciphers
 cargo chrono 0.4.45 | MIT OR Apache-2.0 | https://github.com/chronotope/chrono
 cargo combine 4.6.8 | MIT | https://github.com/Marwes/combine
 cargo concurrent-queue 2.5.0 | Apache-2.0 OR MIT | https://github.com/smol-rs/concurrent-queue
+cargo constant_time_eq 0.6.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 | https://codeberg.org/cesarb/constant_time_eq
 cargo cookie 0.18.2 | MIT OR Apache-2.0 | https://github.com/SergioBenitez/cookie-rs
 cargo core_detect 1.0.0 | MIT/Apache-2.0 | https://github.com/thomcc/core_detect
 cargo core-foundation 0.10.1 | MIT OR Apache-2.0 | https://github.com/servo/core-foundation-rs
@@ -69,6 +78,7 @@ cargo core-foundation-sys 0.8.7 | MIT OR Apache-2.0 | https://github.com/servo/c
 cargo core-graphics 0.25.0 | MIT OR Apache-2.0 | https://github.com/servo/core-foundation-rs
 cargo core-graphics-types 0.2.0 | MIT OR Apache-2.0 | https://github.com/servo/core-foundation-rs
 cargo cpufeatures 0.2.17 | MIT OR Apache-2.0 | https://github.com/RustCrypto/utils
+cargo cpufeatures 0.3.2 | MIT OR Apache-2.0 | https://github.com/RustCrypto/utils
 cargo crc32fast 1.5.2 | MIT OR Apache-2.0 | https://github.com/srijs/rust-crc32fast
 cargo crossbeam-channel 0.5.17 | MIT OR Apache-2.0 | https://github.com/crossbeam-rs/crossbeam
 cargo crossbeam-utils 0.8.23 | MIT OR Apache-2.0 | https://github.com/crossbeam-rs/crossbeam
@@ -320,6 +330,8 @@ cargo proc-macro-crate 3.5.0 | MIT OR Apache-2.0 | https://github.com/bkchr/proc
 cargo proc-macro-error 1.0.4 | MIT OR Apache-2.0 | https://gitlab.com/CreepySkeleton/proc-macro-error
 cargo proc-macro-error-attr 1.0.4 | MIT OR Apache-2.0 | https://gitlab.com/CreepySkeleton/proc-macro-error
 cargo proc-macro2 1.0.107 | MIT OR Apache-2.0 | https://github.com/dtolnay/proc-macro2
+cargo proptest 1.12.0 | MIT OR Apache-2.0 | https://github.com/proptest-rs/proptest
+cargo quick-error 1.2.3 | MIT/Apache-2.0 | http://github.com/tailhook/quick-error
 cargo quick-xml 0.41.0 | MIT | https://github.com/tafia/quick-xml
 cargo quick-xml 0.42.0 | MIT | https://github.com/tafia/quick-xml
 cargo quote 1.0.47 | MIT OR Apache-2.0 | https://github.com/dtolnay/quote
@@ -327,9 +339,12 @@ cargo r-efi 5.3.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | https://github.com/
   该发布包根目录未包含单独许可文件，请参见上游仓库与包元数据。
 cargo r-efi 6.0.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | https://github.com/r-efi/r-efi
   该发布包根目录未包含单独许可文件，请参见上游仓库与包元数据。
+cargo rand 0.10.5 | MIT OR Apache-2.0 | https://github.com/rust-random/rand
 cargo rand 0.9.5 | MIT OR Apache-2.0 | https://github.com/rust-random/rand
 cargo rand_chacha 0.9.0 | MIT OR Apache-2.0 | https://github.com/rust-random/rand
+cargo rand_core 0.10.1 | MIT OR Apache-2.0 | https://github.com/rust-random/rand_core
 cargo rand_core 0.9.5 | MIT OR Apache-2.0 | https://github.com/rust-random/rand
+cargo rand_xorshift 0.5.0 | MIT OR Apache-2.0 | https://github.com/rust-random/rngs
 cargo raw-window-handle 0.6.2 | MIT OR Apache-2.0 OR Zlib | https://github.com/rust-windowing/raw-window-handle
 cargo redox_syscall 0.5.18 | MIT | https://gitlab.redox-os.org/redox-os/syscall
 cargo redox_users 0.5.3 | MIT | https://gitlab.redox-os.org/redox-os/users
@@ -352,6 +367,7 @@ cargo rustls-platform-verifier-android 0.2.0 | MIT OR Apache-2.0 | https://githu
   该发布包根目录未包含单独许可文件，请参见上游仓库与包元数据。
 cargo rustls-webpki 0.103.15 | ISC | https://github.com/rustls/webpki
 cargo rustversion 1.0.23 | MIT OR Apache-2.0 | https://github.com/dtolnay/rustversion
+cargo rusty-fork 0.3.1 | MIT/Apache-2.0 | https://github.com/altsysrq/rusty-fork
 cargo same-file 1.0.6 | Unlicense/MIT | https://github.com/BurntSushi/same-file
 cargo schannel 0.1.29 | MIT | https://github.com/steffengy/schannel-rs
 cargo schemars 0.8.22 | MIT | https://github.com/GREsau/schemars
@@ -458,6 +474,7 @@ cargo try-lock 0.2.5 | MIT | https://github.com/seanmonstar/try-lock
 cargo typeid 1.0.3 | MIT OR Apache-2.0 | https://github.com/dtolnay/typeid
 cargo typenum 1.20.1 | MIT OR Apache-2.0 | https://github.com/paholg/typenum
 cargo uds_windows 1.2.1 | MIT | https://github.com/haraldh/rust_uds_windows
+cargo unarray 0.1.4 | MIT OR Apache-2.0 | https://github.com/cameron1024/unarray
 cargo unicode-ident 1.0.26 | (MIT OR Apache-2.0) AND Unicode-3.0 | https://github.com/dtolnay/unicode-ident
 cargo unicode-segmentation 1.13.3 | MIT OR Apache-2.0 | https://github.com/unicode-rs/unicode-segmentation
 cargo untrusted 0.9.0 | ISC | https://github.com/briansmith/untrusted
@@ -470,6 +487,7 @@ cargo version_check 0.9.5 | MIT/Apache-2.0 | https://github.com/SergioBenitez/ve
 cargo version-compare 0.2.1 | MIT | https://gitlab.com/timvisee/version-compare
 cargo vswhom 0.1.0 | MIT | https://github.com/nabijaczleweli/vswhom.rs
 cargo vswhom-sys 0.1.3 | MIT | https://github.com/nabijaczleweli/vswhom-sys.rs
+cargo wait-timeout 0.2.1 | MIT/Apache-2.0 | https://github.com/alexcrichton/wait-timeout
 cargo walkdir 2.5.0 | Unlicense/MIT | https://github.com/BurntSushi/walkdir
 cargo want 0.3.1 | MIT | https://github.com/seanmonstar/want
 cargo wasi 0.11.1+wasi-snapshot-preview1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | https://github.com/bytecodealliance/wasi
@@ -577,293 +595,232 @@ cargo zmij 1.0.23 | MIT | https://github.com/dtolnay/zmij
 cargo zvariant 5.15.0 | MIT | https://github.com/z-galaxy/zbus/
 cargo zvariant_derive 5.15.0 | MIT | https://github.com/z-galaxy/zbus/
 cargo zvariant_utils 4.2.0 | MIT | https://github.com/z-galaxy/zbus/
-npm @antfu/install-pkg 2.1.0 | MIT | git+https://github.com/antfu-collective/install-pkg.git
-npm @babel/helper-string-parser 7.29.7 | MIT | https://github.com/babel/babel.git
-npm @babel/helper-validator-identifier 7.29.7 | MIT | https://github.com/babel/babel.git
-npm @babel/parser 7.29.9 | MIT | https://github.com/babel/babel.git
-npm @babel/types 7.29.8 | MIT | https://github.com/babel/babel.git
-npm @braintree/sanitize-url 7.1.2 | MIT | git+https://github.com/braintree/sanitize-url.git
-npm @chevrotain/cst-dts-gen 11.1.2 | Apache-2.0 | git://github.com/Chevrotain/chevrotain.git
-npm @chevrotain/gast 11.1.2 | Apache-2.0 | git://github.com/Chevrotain/chevrotain.git
-npm @chevrotain/regexp-to-ast 11.1.2 | Apache-2.0 | git://github.com/Chevrotain/chevrotain.git
-npm @chevrotain/types 11.1.2 | Apache-2.0 | git://github.com/Chevrotain/chevrotain.git
-npm @chevrotain/utils 11.1.2 | Apache-2.0 | git://github.com/Chevrotain/chevrotain.git
-npm @codemirror/autocomplete 6.20.3 | MIT | git+https://code.haverbeke.berlin/codemirror/autocomplete.git
-npm @codemirror/commands 6.11.1 | MIT | git+https://code.haverbeke.berlin/codemirror/commands.git
-npm @codemirror/lang-angular 0.1.4 | MIT | https://github.com/codemirror/lang-angular.git
-npm @codemirror/lang-cpp 6.0.3 | MIT | https://github.com/codemirror/lang-cpp.git
-npm @codemirror/lang-css 6.3.1 | MIT | https://github.com/codemirror/lang-css.git
-npm @codemirror/lang-go 6.0.1 | MIT | https://github.com/codemirror/lang-go.git
-npm @codemirror/lang-html 6.4.12 | MIT | git+https://code.haverbeke.berlin/codemirror/lang-html.git
-npm @codemirror/lang-java 6.0.2 | MIT | https://github.com/codemirror/lang-java.git
-npm @codemirror/lang-javascript 6.2.5 | MIT | git+https://github.com/codemirror/lang-javascript.git
-npm @codemirror/lang-jinja 6.0.1 | MIT | git+https://code.haverbeke.berlin/codemirror/lang-jinja.git
-npm @codemirror/lang-json 6.0.2 | MIT | https://github.com/codemirror/lang-json.git
-npm @codemirror/lang-less 6.0.2 | MIT | https://github.com/codemirror/lang-less.git
-npm @codemirror/lang-liquid 6.3.2 | MIT | git+https://github.com/codemirror/lang-liquid.git
-npm @codemirror/lang-markdown 6.5.2 | MIT | git+https://code.haverbeke.berlin/codemirror/lang-markdown.git
-npm @codemirror/lang-php 6.0.2 | MIT | https://github.com/codemirror/lang-php.git
-npm @codemirror/lang-python 6.2.1 | MIT | https://github.com/codemirror/lang-python.git
-npm @codemirror/lang-rust 6.0.2 | MIT | https://github.com/codemirror/lang-rust.git
-npm @codemirror/lang-sass 6.0.2 | MIT | https://github.com/codemirror/lang-sass.git
-npm @codemirror/lang-sql 6.10.0 | MIT | https://github.com/codemirror/lang-sql.git
-npm @codemirror/lang-vue 0.1.3 | MIT | https://github.com/codemirror/lang-vue.git
-npm @codemirror/lang-wast 6.0.2 | MIT | https://github.com/codemirror/lang-wast.git
-npm @codemirror/lang-xml 6.1.0 | MIT | https://github.com/codemirror/lang-xml.git
-npm @codemirror/lang-yaml 6.1.3 | MIT | git+https://github.com/codemirror/lang-yaml.git
-npm @codemirror/language 6.12.4 | MIT | git+https://code.haverbeke.berlin/codemirror/language.git
-npm @codemirror/language-data 6.5.2 | MIT | https://github.com/codemirror/language-data.git
-npm @codemirror/legacy-modes 6.5.4 | MIT | git+https://code.haverbeke.berlin/codemirror/legacy-modes.git
-npm @codemirror/lint 6.9.7 | MIT | git+https://code.haverbeke.berlin/codemirror/lint.git
-npm @codemirror/search 6.7.2 | MIT | git+https://code.haverbeke.berlin/codemirror/search.git
-npm @codemirror/state 6.7.6 | MIT | git+https://code.haverbeke.berlin/codemirror/state.git
-npm @codemirror/view 6.43.13 | MIT | git+https://code.haverbeke.berlin/codemirror/view.git
-npm @foliojs-fork/fontkit 1.9.2 | MIT | git://github.com/foliojs-fork/fontkit.git
+npm @antfu/install-pkg 2.1.0 | MIT |
+npm @babel/helper-string-parser 7.29.7 | MIT |
+npm @babel/helper-validator-identifier 7.29.7 | MIT |
+npm @babel/parser 7.29.9 | MIT |
+npm @babel/types 7.29.8 | MIT |
+npm @braintree/sanitize-url 7.1.2 | MIT |
+npm @chevrotain/cst-dts-gen 11.1.2 | Apache-2.0 |
+npm @chevrotain/gast 11.1.2 | Apache-2.0 |
+npm @chevrotain/regexp-to-ast 11.1.2 | Apache-2.0 |
+npm @chevrotain/types 11.1.2 | Apache-2.0 |
+npm @chevrotain/utils 11.1.2 | Apache-2.0 |
+npm @codemirror/autocomplete 6.20.3 | MIT |
+npm @codemirror/commands 6.11.1 | MIT |
+npm @codemirror/lang-angular 0.1.4 | MIT |
+npm @codemirror/lang-cpp 6.0.3 | MIT |
+npm @codemirror/lang-css 6.3.1 | MIT |
+npm @codemirror/lang-go 6.0.1 | MIT |
+npm @codemirror/lang-html 6.4.12 | MIT |
+npm @codemirror/lang-java 6.0.2 | MIT |
+npm @codemirror/lang-javascript 6.2.5 | MIT |
+npm @codemirror/lang-jinja 6.0.1 | MIT |
+npm @codemirror/lang-json 6.0.2 | MIT |
+npm @codemirror/lang-less 6.0.2 | MIT |
+npm @codemirror/lang-liquid 6.3.2 | MIT |
+npm @codemirror/lang-markdown 6.5.2 | MIT |
+npm @codemirror/lang-php 6.0.2 | MIT |
+npm @codemirror/lang-python 6.2.1 | MIT |
+npm @codemirror/lang-rust 6.0.2 | MIT |
+npm @codemirror/lang-sass 6.0.2 | MIT |
+npm @codemirror/lang-sql 6.10.0 | MIT |
+npm @codemirror/lang-vue 0.1.3 | MIT |
+npm @codemirror/lang-wast 6.0.2 | MIT |
+npm @codemirror/lang-xml 6.1.0 | MIT |
+npm @codemirror/lang-yaml 6.1.3 | MIT |
+npm @codemirror/language 6.12.4 | MIT |
+npm @codemirror/language-data 6.5.2 | MIT |
+npm @codemirror/legacy-modes 6.5.4 | MIT |
+npm @codemirror/lint 6.9.7 | MIT |
+npm @codemirror/search 6.7.2 | MIT |
+npm @codemirror/state 6.7.6 | MIT |
+npm @codemirror/view 6.43.13 | MIT |
+npm @iconify/types 2.0.0 | MIT |
+npm @iconify/utils 3.1.7 | MIT |
+npm @jridgewell/sourcemap-codec 1.6.0 | MIT |
+npm @lezer/common 1.5.2 | MIT |
+npm @lezer/cpp 1.1.6 | MIT |
+npm @lezer/css 1.3.8 | MIT |
+npm @lezer/go 1.0.1 | MIT |
+npm @lezer/highlight 1.2.4 | MIT |
+npm @lezer/html 1.3.13 | MIT |
+npm @lezer/java 1.1.4 | MIT |
+npm @lezer/javascript 1.5.5 | MIT |
+npm @lezer/json 1.0.3 | MIT |
+npm @lezer/lr 1.4.10 | MIT |
+npm @lezer/markdown 1.7.2 | MIT |
+npm @lezer/php 1.0.6 | MIT |
+npm @lezer/python 1.1.19 | MIT |
+npm @lezer/rust 1.0.3 | MIT |
+npm @lezer/sass 1.1.0 | MIT |
+npm @lezer/xml 1.0.6 | MIT |
+npm @lezer/yaml 1.0.4 | MIT |
+npm @marijn/find-cluster-break 1.0.4 | MIT |
+npm @mermaid-js/parser 2.0.0 | MIT |
+npm @tauri-apps/api 2.12.0 | Apache-2.0 OR MIT |
+npm @tauri-apps/plugin-process 2.4.0 | MIT OR Apache-2.0 |
+npm @tauri-apps/plugin-updater 2.13.0 | MIT OR Apache-2.0 |
+npm @types/d3 7.4.3 | MIT |
+npm @types/d3-array 3.2.2 | MIT |
+npm @types/d3-axis 3.0.6 | MIT |
+npm @types/d3-brush 3.0.6 | MIT |
+npm @types/d3-chord 3.0.6 | MIT |
+npm @types/d3-color 3.1.3 | MIT |
+npm @types/d3-contour 3.0.6 | MIT |
+npm @types/d3-delaunay 6.0.4 | MIT |
+npm @types/d3-dispatch 3.0.7 | MIT |
+npm @types/d3-drag 3.0.7 | MIT |
+npm @types/d3-dsv 3.0.7 | MIT |
+npm @types/d3-ease 3.0.2 | MIT |
+npm @types/d3-fetch 3.0.7 | MIT |
+npm @types/d3-force 3.0.10 | MIT |
+npm @types/d3-format 3.0.4 | MIT |
+npm @types/d3-geo 3.1.1 | MIT |
+npm @types/d3-hierarchy 3.1.7 | MIT |
+npm @types/d3-interpolate 3.0.4 | MIT |
+npm @types/d3-path 3.1.1 | MIT |
+npm @types/d3-polygon 3.0.2 | MIT |
+npm @types/d3-quadtree 3.0.6 | MIT |
+npm @types/d3-random 3.0.4 | MIT |
+npm @types/d3-scale 4.0.9 | MIT |
+npm @types/d3-scale-chromatic 3.1.0 | MIT |
+npm @types/d3-selection 3.0.12 | MIT |
+npm @types/d3-shape 3.2.0 | MIT |
+npm @types/d3-time 3.0.4 | MIT |
+npm @types/d3-time-format 4.0.3 | MIT |
+npm @types/d3-timer 3.0.2 | MIT |
+npm @types/d3-transition 3.0.9 | MIT |
+npm @types/d3-zoom 3.0.8 | MIT |
+npm @types/geojson 7946.0.16 | MIT |
+npm @types/node 25.9.8 | MIT |
+npm @types/trusted-types 2.0.7 | MIT |
+npm @upsetjs/venn.js 2.0.0 | MIT |
+npm @vue/compiler-core 3.5.43 | MIT |
+npm @vue/compiler-dom 3.5.43 | MIT |
+npm @vue/compiler-sfc 3.5.43 | MIT |
+npm @vue/compiler-ssr 3.5.43 | MIT |
+npm @vue/reactivity 3.5.43 | MIT |
+npm @vue/runtime-core 3.5.43 | MIT |
+npm @vue/runtime-dom 3.5.43 | MIT |
+npm @vue/server-renderer 3.5.43 | MIT |
+npm @vue/shared 3.5.43 | MIT |
+npm argparse 2.0.1 | Python-2.0 |
+npm chevrotain 11.1.2 | Apache-2.0 |
+npm commander 7.2.0 | MIT |
+npm core-util-is 1.0.3 | MIT |
+npm cose-base 2.2.0 | MIT |
+npm crelt 1.0.7 | MIT |
+npm csstype 3.2.3 | MIT |
+npm cytoscape 3.34.3 | MIT |
+npm cytoscape-cose-bilkent 4.1.0 | MIT |
+npm cytoscape-fcose 2.2.0 | MIT |
+npm d3 7.9.0 | ISC |
+npm d3-array 2.12.1 | BSD-3-Clause |
+npm d3-axis 3.0.0 | ISC |
+npm d3-brush 3.0.0 | ISC |
+npm d3-chord 3.0.1 | ISC |
+npm d3-color 3.1.0 | ISC |
+npm d3-contour 4.0.2 | ISC |
+npm d3-delaunay 6.0.4 | ISC |
+npm d3-dispatch 3.0.1 | ISC |
+npm d3-drag 3.0.0 | ISC |
+npm d3-dsv 3.0.1 | ISC |
+npm d3-ease 3.0.1 | BSD-3-Clause |
+npm d3-fetch 3.0.1 | ISC |
+npm d3-force 3.0.0 | ISC |
+npm d3-format 3.1.2 | ISC |
+npm d3-geo 3.1.1 | ISC |
+npm d3-hierarchy 3.1.2 | ISC |
+npm d3-interpolate 3.0.1 | ISC |
+npm d3-path 1.0.9 | BSD-3-Clause |
+npm d3-polygon 3.0.1 | ISC |
+npm d3-quadtree 3.0.1 | ISC |
+npm d3-random 3.0.1 | ISC |
+npm d3-sankey 0.12.3 | BSD-3-Clause |
+npm d3-scale 4.0.2 | ISC |
+npm d3-scale-chromatic 3.1.0 | ISC |
+npm d3-selection 3.0.0 | ISC |
+npm d3-shape 1.3.7 | BSD-3-Clause |
+npm d3-time 3.1.0 | ISC |
+npm d3-time-format 4.1.0 | ISC |
+npm d3-timer 3.0.1 | ISC |
+npm d3-transition 3.0.1 | ISC |
+npm d3-zoom 3.0.0 | ISC |
+npm dagre-d3-es 7.0.14 | MIT |
+npm dayjs 1.11.23 | MIT |
+npm delaunator 5.1.0 | ISC |
+npm docx 9.7.2 | MIT |
+npm dompurify 3.4.15 | (MPL-2.0 OR Apache-2.0) |
+npm elkjs 0.9.3 | EPL-2.0 |
+npm entities 7.0.1 | BSD-2-Clause |
+npm es-toolkit 1.52.0 | MIT |
+npm estree-walker 2.0.2 | MIT |
+npm eve-raphael 0.5.0 | Unknown |
+npm flowchart.js 1.18.0 | MIT |
+npm hachure-fill 0.5.2 | MIT |
+npm hash.js 1.1.7 | MIT |
   该发布包根目录未包含单独许可文件，请参见上游仓库与包元数据。
-npm @foliojs-fork/linebreak 1.1.2 | MIT | https://github.com/foliojs-fork/linebreaker.git
-npm @foliojs-fork/pdfkit 0.15.3 | MIT | https://github.com/foliojs-fork/pdfkit.git
-npm @foliojs-fork/restructure 2.0.2 | MIT | git://github.com/foliojs-fork/restructure.git
-npm @iconify/types 2.0.0 | MIT | https://github.com/iconify/iconify.git
-npm @iconify/utils 3.1.7 | MIT | https://github.com/iconify/iconify.git
-npm @jridgewell/sourcemap-codec 1.6.0 | MIT | git+https://github.com/jridgewell/sourcemaps.git
-npm @lezer/common 1.5.2 | MIT | https://github.com/lezer-parser/common.git
-npm @lezer/cpp 1.1.6 | MIT | git+https://code.haverbeke.berlin/lezer/cpp.git
-npm @lezer/css 1.3.8 | MIT | git+https://code.haverbeke.berlin/lezer/css.git
-npm @lezer/go 1.0.1 | MIT | https://github.com/lezer-parser/go.git
-npm @lezer/highlight 1.2.4 | MIT | git+https://code.haverbeke.berlin/lezer/highlight.git
-npm @lezer/html 1.3.13 | MIT | https://github.com/lezer-parser/html.git
-npm @lezer/java 1.1.4 | MIT | git+https://code.haverbeke.berlin/lezer/java.git
-npm @lezer/javascript 1.5.5 | MIT | git+https://code.haverbeke.berlin/lezer/javascript.git
-npm @lezer/json 1.0.3 | MIT | https://github.com/lezer-parser/json.git
-npm @lezer/lr 1.4.10 | MIT | git+https://code.haverbeke.berlin/lezer/lr.git
-npm @lezer/markdown 1.7.2 | MIT | git+https://code.haverbeke.berlin/lezer/markdown.git
-npm @lezer/php 1.0.6 | MIT | git+https://code.haverbeke.berlin/lezer/php.git
-npm @lezer/python 1.1.19 | MIT | git+https://code.haverbeke.berlin/lezer/python.git
-npm @lezer/rust 1.0.3 | MIT | git+https://code.haverbeke.berlin/lezer/rust.git
-npm @lezer/sass 1.1.0 | MIT | https://github.com/lezer-parser/sass.git
-npm @lezer/xml 1.0.6 | MIT | https://github.com/lezer-parser/xml.git
-npm @lezer/yaml 1.0.4 | MIT | https://github.com/lezer-parser/yaml.git
-npm @marijn/find-cluster-break 1.0.4 | MIT | git+https://code.haverbeke.berlin/marijn/find-cluster-break.git
-npm @mermaid-js/parser 2.0.0 | MIT | https://github.com/mermaid-js/mermaid.git
-npm @tauri-apps/api 2.12.0 | Apache-2.0 OR MIT | git+https://github.com/tauri-apps/tauri.git
-npm @tauri-apps/plugin-process 2.4.0 | MIT OR Apache-2.0 | https://github.com/tauri-apps/plugins-workspace
-npm @tauri-apps/plugin-updater 2.13.0 | MIT OR Apache-2.0 | https://github.com/tauri-apps/plugins-workspace
-npm @types/d3 7.4.3 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-array 3.2.2 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-axis 3.0.6 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-brush 3.0.6 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-chord 3.0.6 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-color 3.1.3 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-contour 3.0.6 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-delaunay 6.0.4 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-dispatch 3.0.7 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-drag 3.0.7 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-dsv 3.0.7 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-ease 3.0.2 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-fetch 3.0.7 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-force 3.0.10 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-format 3.0.4 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-geo 3.1.1 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-hierarchy 3.1.7 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-interpolate 3.0.4 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-path 3.1.1 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-polygon 3.0.2 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-quadtree 3.0.6 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-random 3.0.4 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-scale 4.0.9 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-scale-chromatic 3.1.0 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-selection 3.0.12 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-shape 3.2.0 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-time 3.0.4 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-time-format 4.0.3 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-timer 3.0.2 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-transition 3.0.9 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/d3-zoom 3.0.8 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/geojson 7946.0.16 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/node 25.9.8 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @types/trusted-types 2.0.7 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped.git
-npm @upsetjs/venn.js 2.0.0 | MIT | https://github.com/upsetjs/venn.js.git
-npm @vue/compiler-core 3.5.43 | MIT | git+https://github.com/vuejs/core.git
-npm @vue/compiler-dom 3.5.43 | MIT | git+https://github.com/vuejs/core.git
-npm @vue/compiler-sfc 3.5.43 | MIT | git+https://github.com/vuejs/core.git
-npm @vue/compiler-ssr 3.5.43 | MIT | git+https://github.com/vuejs/core.git
-npm @vue/reactivity 3.5.43 | MIT | git+https://github.com/vuejs/core.git
-npm @vue/runtime-core 3.5.43 | MIT | git+https://github.com/vuejs/core.git
-npm @vue/runtime-dom 3.5.43 | MIT | git+https://github.com/vuejs/core.git
-npm @vue/server-renderer 3.5.43 | MIT | git+https://github.com/vuejs/core.git
-npm @vue/shared 3.5.43 | MIT | git+https://github.com/vuejs/core.git
-npm argparse 2.0.1 | Python-2.0 | nodeca/argparse
-npm base64-js 1.3.1 | MIT | git://github.com/beatgammit/base64-js.git
-npm base64-js 1.5.1 | MIT | git://github.com/beatgammit/base64-js.git
-npm brotli 1.3.3 | MIT | https://github.com/devongovett/brotli.js.git
+npm highlight.js 11.12.0 | BSD-3-Clause |
+npm iconv-lite 0.6.3 | MIT |
+npm immediate 3.0.6 | MIT |
+npm import-meta-resolve 4.2.0 | MIT |
+npm inherits 2.0.4 | ISC |
+npm internmap 1.0.1 | ISC |
+npm isarray 1.0.0 | MIT |
   该发布包根目录未包含单独许可文件，请参见上游仓库与包元数据。
-npm browserify-zlib 0.2.0 | MIT | git+https://github.com/devongovett/browserify-zlib.git
-npm call-bind 1.0.9 | MIT | git+https://github.com/ljharb/call-bind.git
-npm call-bind-apply-helpers 1.0.2 | MIT | git+https://github.com/ljharb/call-bind-apply-helpers.git
-npm call-bound 1.0.4 | MIT | git+https://github.com/ljharb/call-bound.git
-npm chevrotain 11.1.2 | Apache-2.0 | git://github.com/Chevrotain/chevrotain.git
-npm clone 1.0.4 | MIT | git://github.com/pvorb/node-clone.git
-npm commander 7.2.0 | MIT | https://github.com/tj/commander.js.git
-npm commander 8.3.0 | MIT | https://github.com/tj/commander.js.git
-npm core-util-is 1.0.3 | MIT | git://github.com/isaacs/core-util-is
-npm cose-base 1.0.3 | MIT | git+https://github.com/iVis-at-Bilkent/cose-base.git
-npm cose-base 2.2.0 | MIT | git+https://github.com/iVis-at-Bilkent/cose-base.git
-npm crelt 1.0.7 | MIT | git+https://code.haverbeke.berlin/marijn/crelt.git
-npm crypto-js 4.2.0 | MIT | http://github.com/brix/crypto-js.git
-npm csstype 3.2.3 | MIT | https://github.com/frenic/csstype
-npm cytoscape 3.34.3 | MIT | https://github.com/cytoscape/cytoscape.js.git
-npm cytoscape-cose-bilkent 4.1.0 | MIT | https://github.com/cytoscape/cytoscape.js-cose-bilkent.git
-npm cytoscape-fcose 2.2.0 | MIT | https://github.com/iVis-at-Bilkent/cytoscape.js-fcose.git
-npm d3 7.9.0 | ISC | https://github.com/d3/d3.git
-npm d3-array 2.12.1 | BSD-3-Clause | https://github.com/d3/d3-array.git
-npm d3-array 3.2.4 | ISC | https://github.com/d3/d3-array.git
-npm d3-axis 3.0.0 | ISC | https://github.com/d3/d3-axis.git
-npm d3-brush 3.0.0 | ISC | https://github.com/d3/d3-brush.git
-npm d3-chord 3.0.1 | ISC | https://github.com/d3/d3-chord.git
-npm d3-color 3.1.0 | ISC | https://github.com/d3/d3-color.git
-npm d3-contour 4.0.2 | ISC | https://github.com/d3/d3-contour.git
-npm d3-delaunay 6.0.4 | ISC | https://github.com/d3/d3-delaunay.git
-npm d3-dispatch 3.0.1 | ISC | https://github.com/d3/d3-dispatch.git
-npm d3-drag 3.0.0 | ISC | https://github.com/d3/d3-drag.git
-npm d3-dsv 3.0.1 | ISC | https://github.com/d3/d3-dsv.git
-npm d3-ease 3.0.1 | BSD-3-Clause | https://github.com/d3/d3-ease.git
-npm d3-fetch 3.0.1 | ISC | https://github.com/d3/d3-fetch.git
-npm d3-force 3.0.0 | ISC | https://github.com/d3/d3-force.git
-npm d3-format 3.1.2 | ISC | https://github.com/d3/d3-format.git
-npm d3-geo 3.1.1 | ISC | https://github.com/d3/d3-geo.git
-npm d3-hierarchy 3.1.2 | ISC | https://github.com/d3/d3-hierarchy.git
-npm d3-interpolate 3.0.1 | ISC | https://github.com/d3/d3-interpolate.git
-npm d3-path 1.0.9 | BSD-3-Clause | https://github.com/d3/d3-path.git
-npm d3-path 3.1.0 | ISC | https://github.com/d3/d3-path.git
-npm d3-polygon 3.0.1 | ISC | https://github.com/d3/d3-polygon.git
-npm d3-quadtree 3.0.1 | ISC | https://github.com/d3/d3-quadtree.git
-npm d3-random 3.0.1 | ISC | https://github.com/d3/d3-random.git
-npm d3-sankey 0.12.3 | BSD-3-Clause | https://github.com/d3/d3-sankey.git
-npm d3-scale 4.0.2 | ISC | https://github.com/d3/d3-scale.git
-npm d3-scale-chromatic 3.1.0 | ISC | https://github.com/d3/d3-scale-chromatic.git
-npm d3-selection 3.0.0 | ISC | https://github.com/d3/d3-selection.git
-npm d3-shape 1.3.7 | BSD-3-Clause | https://github.com/d3/d3-shape.git
-npm d3-shape 3.2.0 | ISC | https://github.com/d3/d3-shape.git
-npm d3-time 3.1.0 | ISC | https://github.com/d3/d3-time.git
-npm d3-time-format 4.1.0 | ISC | https://github.com/d3/d3-time-format.git
-npm d3-timer 3.0.1 | ISC | https://github.com/d3/d3-timer.git
-npm d3-transition 3.0.1 | ISC | https://github.com/d3/d3-transition.git
-npm d3-zoom 3.0.0 | ISC | https://github.com/d3/d3-zoom.git
-npm dagre-d3-es 7.0.14 | MIT | git+https://github.com/tbo47/dagre-es.git
-npm dayjs 1.11.23 | MIT | https://github.com/iamkun/dayjs.git
-npm deep-equal 1.1.2 | MIT | http://github.com/inspect-js/node-deep-equal.git
-npm define-data-property 1.1.4 | MIT | git+https://github.com/ljharb/define-data-property.git
-npm define-properties 1.2.1 | MIT | git://github.com/ljharb/define-properties.git
-npm delaunator 5.1.0 | ISC | https://github.com/mapbox/delaunator.git
-npm dfa 1.2.0 | MIT | git+ssh://git@github.com/devongovett/dfa.git
-  该发布包根目录未包含单独许可文件，请参见上游仓库与包元数据。
-npm docx 9.7.2 | MIT | git+https://github.com/dolanmiu/docx.git
-npm dompurify 3.4.15 | (MPL-2.0 OR Apache-2.0) | git://github.com/cure53/DOMPurify.git
-npm dunder-proto 1.0.1 | MIT | git+https://github.com/es-shims/dunder-proto.git
-npm elkjs 0.9.3 | EPL-2.0 | https://github.com/kieler/elkjs.git
-npm entities 4.5.0 | BSD-2-Clause | git://github.com/fb55/entities.git
-npm entities 7.0.1 | BSD-2-Clause | https://github.com/fb55/entities.git
-npm es-define-property 1.0.1 | MIT | git+https://github.com/ljharb/es-define-property.git
-npm es-errors 1.3.0 | MIT | git+https://github.com/ljharb/es-errors.git
-npm es-object-atoms 1.1.2 | MIT | git+https://github.com/ljharb/es-object-atoms.git
-npm es-toolkit 1.52.0 | MIT | https://github.com/toss/es-toolkit.git
-npm estree-walker 2.0.2 | MIT | https://github.com/Rich-Harris/estree-walker
-npm eve-raphael 0.5.0 | Unknown | https://github.com/tomasAlabes/eve.git
-npm flowchart.js 1.18.0 | MIT | https://github.com/adrai/flowchart.js.git
-npm function-bind 1.1.2 | MIT | https://github.com/Raynos/function-bind.git
-npm functions-have-names 1.2.3 | MIT | git+https://github.com/inspect-js/functions-have-names.git
-npm get-intrinsic 1.3.0 | MIT | git+https://github.com/ljharb/get-intrinsic.git
-npm get-proto 1.0.1 | MIT | git+https://github.com/ljharb/get-proto.git
-npm gopd 1.2.0 | MIT | git+https://github.com/ljharb/gopd.git
-npm hachure-fill 0.5.2 | MIT | git+https://github.com/pshihn/hachure-fill.git
-npm has-property-descriptors 1.0.2 | MIT | git+https://github.com/inspect-js/has-property-descriptors.git
-npm has-symbols 1.1.0 | MIT | git://github.com/inspect-js/has-symbols.git
-npm has-tostringtag 1.0.2 | MIT | git+https://github.com/inspect-js/has-tostringtag.git
-npm hash.js 1.1.7 | MIT | git@github.com:indutny/hash.js
-  该发布包根目录未包含单独许可文件，请参见上游仓库与包元数据。
-npm hasown 2.0.4 | MIT | git+https://github.com/inspect-js/hasOwn.git
-npm highlight.js 11.12.0 | BSD-3-Clause | git://github.com/highlightjs/highlight.js.git
-npm iconv-lite 0.6.3 | MIT | git://github.com/ashtuchkin/iconv-lite.git
-npm immediate 3.0.6 | MIT | git://github.com/calvinmetcalf/immediate.git
-npm import-meta-resolve 4.2.0 | MIT | wooorm/import-meta-resolve
-npm inherits 2.0.4 | ISC | git://github.com/isaacs/inherits
-npm internmap 1.0.1 | ISC | https://github.com/mbostock/internmap.git
-npm internmap 2.0.3 | ISC | https://github.com/mbostock/internmap.git
-npm is-arguments 1.2.0 | MIT | git://github.com/inspect-js/is-arguments.git
-npm is-date-object 1.1.0 | MIT | git://github.com/inspect-js/is-date-object.git
-npm is-regex 1.2.1 | MIT | git://github.com/inspect-js/is-regex.git
-npm isarray 1.0.0 | MIT | git://github.com/juliangruber/isarray.git
-  该发布包根目录未包含单独许可文件，请参见上游仓库与包元数据。
-npm jpeg-exif 1.1.4 | MIT | https://github.com/zhso/jpeg-exif.git
-npm jsonc-parser 3.3.1 | MIT | https://github.com/microsoft/node-jsonc-parser
-npm jszip 3.10.2 | (MIT OR GPL-3.0-or-later) | https://github.com/Stuk/jszip.git
-npm katex 0.16.47 | MIT | https://github.com/KaTeX/KaTeX.git
-npm khroma 2.1.0 | Unknown | github:fabiospampinato/khroma
-npm layout-base 1.0.2 | MIT | git+https://github.com/iVis-at-Bilkent/layout-base.git
-npm layout-base 2.0.1 | MIT | git+https://github.com/iVis-at-Bilkent/layout-base.git
-npm lie 3.3.0 | MIT | https://github.com/calvinmetcalf/lie.git
-npm linkify-it 5.0.2 | MIT | markdown-it/linkify-it
-npm lodash-es 4.17.23 | MIT | lodash/lodash
-npm lodash-es 4.18.1 | MIT | lodash/lodash
-npm lucide-vue-next 0.468.0 | ISC | https://github.com/lucide-icons/lucide.git
-npm magic-string 0.30.21 | MIT | git+https://github.com/Rich-Harris/magic-string.git
-npm markdown-it 14.3.2 | MIT | markdown-it/markdown-it
-npm markdown-it-footnote 4.0.0 | MIT | markdown-it/markdown-it-footnote
-npm markdown-it-math 6.0.1 | MIT | https://github.com/runarberg/markdown-it-math
-npm markdown-it-task-lists 2.1.1 | ISC | git@github.com:revin/markdown-it-task-lists.git
-npm marked 16.4.2 | MIT | git://github.com/markedjs/marked.git
-npm math-intrinsics 1.1.0 | MIT | git+https://github.com/es-shims/math-intrinsics.git
-npm mathup 1.0.2 | MIT | https://github.com/runarberg/mathup.git
-npm mdurl 2.1.0 | MIT | git+https://github.com/markdown-it/mdurl.git
-npm mermaid 12.0.0 | MIT | https://github.com/mermaid-js/mermaid
-npm minimalistic-assert 1.0.1 | ISC | https://github.com/calvinmetcalf/minimalistic-assert.git
-npm nanoid 3.3.19 | MIT | ai/nanoid
-npm nanoid 6.0.1 | MIT | ai/nanoid
-npm object-is 1.1.6 | MIT | git://github.com/es-shims/object-is.git
-npm object-keys 1.1.1 | MIT | git://github.com/ljharb/object-keys.git
-npm package-manager-detector 1.8.0 | MIT | git+https://github.com/antfu-collective/package-manager-detector.git
-npm pako 0.2.9 | MIT | nodeca/pako
-npm pako 1.0.11 | (MIT AND Zlib) | nodeca/pako
-npm papaparse 5.7.0 | MIT | git+https://github.com/mholt/PapaParse.git
-npm path-data-parser 0.1.0 | MIT | git+https://github.com/pshihn/path-data-parser.git
-npm pdfmake 0.2.20 | MIT | git://github.com/bpampuch/pdfmake.git
-npm picocolors 1.1.1 | ISC | alexeyraspopov/picocolors
-npm png-js 1.1.0 | Unknown | https://github.com/devongovett/png.js.git
-npm points-on-curve 0.2.0 | MIT | git+https://github.com/pshihn/bezier-points.git
-npm points-on-path 0.2.1 | MIT | git+https://github.com/pshihn/points-on-path.git
-npm postcss 8.5.28 | MIT | postcss/postcss
-npm process-nextick-args 2.0.1 | MIT | https://github.com/calvinmetcalf/process-nextick-args.git
-npm punycode.js 2.3.1 | MIT | https://github.com/mathiasbynens/punycode.js.git
-npm raphael 2.3.0 | MIT | git://github.com/DmitryBaranovskiy/raphael.git
-npm readable-stream 2.3.8 | MIT | git://github.com/nodejs/readable-stream
-npm regexp.prototype.flags 1.5.4 | MIT | git://github.com/es-shims/RegExp.prototype.flags.git
-npm robust-predicates 3.0.3 | Unlicense | https://github.com/mourner/robust-predicates.git
-npm roughjs 4.6.6 | MIT | git+https://github.com/pshihn/rough.git
-npm rw 1.3.3 | BSD-3-Clause | http://github.com/mbostock/rw.git
-npm safe-buffer 5.1.2 | MIT | git://github.com/feross/safe-buffer.git
-npm safer-buffer 2.1.2 | MIT | git+https://github.com/ChALkeR/safer-buffer.git
-npm sax 1.6.1 | BlueOak-1.0.0 | git+ssh://git@github.com/isaacs/sax-js.git
-npm set-function-length 1.2.2 | MIT | git+https://github.com/ljharb/set-function-length.git
-npm set-function-name 2.0.2 | MIT | git+https://github.com/ljharb/set-function-name.git
-npm setimmediate 1.0.5 | MIT | YuzuJS/setImmediate
-npm source-map-js 1.2.1 | BSD-3-Clause | 7rulnik/source-map-js
-npm string_decoder 1.1.1 | MIT | git://github.com/nodejs/string_decoder.git
-npm style-mod 4.1.4 | MIT | git+https://code.haverbeke.berlin/marijn/style-mod.git
-npm stylis 4.4.0 | MIT | https://github.com/thysultan/stylis.js
-npm temml 0.13.5 | MIT | git://github.com/ronkok/Temml
-npm tiny-inflate 1.0.3 | MIT | git://github.com/devongovett/tiny-inflate.git
-npm tinyexec 1.3.1 | MIT | git+https://github.com/tinylibs/tinyexec.git
-npm ts-dedent 2.3.0 | MIT | https://github.com/tamino-martinius/node-ts-dedent.git
-npm typescript 5.9.3 | Apache-2.0 | https://github.com/microsoft/TypeScript.git
-npm uc.micro 2.1.0 | MIT | markdown-it/uc.micro
-npm undici-types 7.24.6 | MIT | git+https://github.com/nodejs/undici.git
-npm unicode-properties 1.4.1 | MIT | git://github.com/devongovett/unicode-properties.git
-npm unicode-trie 2.0.0 | MIT | git://github.com/devongovett/unicode-trie.git
-npm util-deprecate 1.0.2 | MIT | git://github.com/TooTallNate/util-deprecate.git
-npm uuid 14.0.2 | MIT | https://github.com/uuidjs/uuid.git
-npm vue 3.5.43 | MIT | git+https://github.com/vuejs/core.git
-npm w3c-keyname 2.2.8 | MIT | git+https://github.com/marijnh/w3c-keyname.git
-npm xml 1.0.1 | MIT | http://github.com/dylang/node-xml
-npm xml-js 1.6.11 | MIT | git+https://github.com/nashwaan/xml-js.git
-npm xmldoc 2.0.3 | MIT | git://github.com/nfarina/xmldoc.git
-font Noto Sans SC | OFL-1.1 | https://github.com/google/fonts/tree/main/ofl/notosanssc
+npm jsonc-parser 3.3.1 | MIT |
+npm jszip 3.10.2 | (MIT OR GPL-3.0-or-later) |
+npm katex 0.16.47 | MIT |
+npm khroma 2.1.0 | Unknown |
+npm layout-base 2.0.1 | MIT |
+npm lie 3.3.0 | MIT |
+npm linkify-it 5.0.2 | MIT |
+npm lodash-es 4.18.1 | MIT |
+npm lucide-vue-next 0.468.0 | ISC |
+npm magic-string 0.30.21 | MIT |
+npm markdown-it 14.3.2 | MIT |
+npm markdown-it-footnote 4.0.0 | MIT |
+npm markdown-it-math 6.0.1 | MIT |
+npm markdown-it-task-lists 2.1.1 | ISC |
+npm marked 16.4.2 | MIT |
+npm mathup 1.0.2 | MIT |
+npm mdurl 2.1.0 | MIT |
+npm mermaid 12.0.0 | MIT |
+npm minimalistic-assert 1.0.1 | ISC |
+npm nanoid 3.3.19 | MIT |
+npm package-manager-detector 1.8.0 | MIT |
+npm pako 1.0.11 | (MIT AND Zlib) |
+npm papaparse 5.7.0 | MIT |
+npm path-data-parser 0.1.0 | MIT |
+npm picocolors 1.1.1 | ISC |
+npm points-on-curve 0.2.0 | MIT |
+npm points-on-path 0.2.1 | MIT |
+npm postcss 8.5.28 | MIT |
+npm process-nextick-args 2.0.1 | MIT |
+npm punycode.js 2.3.1 | MIT |
+npm raphael 2.3.0 | MIT |
+npm readable-stream 2.3.8 | MIT |
+npm robust-predicates 3.0.3 | Unlicense |
+npm roughjs 4.6.6 | MIT |
+npm rw 1.3.3 | BSD-3-Clause |
+npm safe-buffer 5.1.2 | MIT |
+npm safer-buffer 2.1.2 | MIT |
+npm sax 1.6.1 | BlueOak-1.0.0 |
+npm setimmediate 1.0.5 | MIT |
+npm source-map-js 1.2.1 | BSD-3-Clause |
+npm string_decoder 1.1.1 | MIT |
+npm style-mod 4.1.4 | MIT |
+npm stylis 4.4.0 | MIT |
+npm temml 0.13.5 | MIT |
+npm tinyexec 1.3.1 | MIT |
+npm ts-dedent 2.3.0 | MIT |
+npm typescript 5.9.3 | Apache-2.0 |
+npm uc.micro 2.1.0 | MIT |
+npm undici-types 7.24.6 | MIT |
+npm util-deprecate 1.0.2 | MIT |
+npm uuid 14.0.2 | MIT |
+npm vue 3.5.43 | MIT |
+npm w3c-keyname 2.2.8 | MIT |
+npm xml 1.0.1 | MIT |
+npm xml-js 1.6.11 | MIT |

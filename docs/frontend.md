@@ -16,13 +16,13 @@ zNote 使用 Vue 3 组织窗口界面，CodeMirror 6 保存正文、选区和撤
 | `src/components/JsonPreviewPane.vue` | JSON 结构预览（超过 400 行自动虚拟滚动）与压缩/展开文本预览 |
 | `src/components/DocumentTabs.vue`、`DocumentOutline.vue` | 标签栏、大纲的显示与事件；不拥有正文或保存逻辑 |
 | `src/components/AppDialog.vue`、`SettingsDialog.vue` | 弹窗焦点循环与返回、设置界面；设置变化通过事件回到文档所有者 |
-| `src/components/OptionSelect.vue`、`ThemeCheckbox.vue`、`ContextMenu.vue` | 共享控件及键盘、弹层交互（下拉仅在展开时挂载全局监听） |
+| `src/components/OptionSelect.vue`、`ContextMenu.vue` | 原生 `<select>` 封装与右键菜单交互 |
 | `src/editor/config.ts` | CodeMirror 语言扩展、中文词条和引用主题变量的语法样式 |
 | `src/editor/search-panel.ts` | CodeMirror 搜索面板装饰与拖动（轻量静态 SVG 图标与指针捕获清理） |
 | `src/editor/preview-sync.ts` | 当前编辑视图与预览 DOM 的锚点缓存、滚动映射与块高亮；不存储正文 |
 | `src/preview.ts`、`live-markdown.ts`、`diagram.ts` | Markdown 安全渲染（含块级 LRU 缓存）、原位扩展和图表渲染（含 SVG LRU 缓存） |
-| `src/csv-options.ts`、`csv.ts`、`csv-engine.ts`、`csv-client.ts`、`CsvPreview.vue` | 无依赖 CSV 配置类型与后台 Worker 解析、无闪烁虚拟滚动表格 |
-| `src/export.ts` | Markdown 导出（按需动态加载 `docx` 与 `pdfmake` + 内置 Noto Sans SC） |
+| `src/csv-options.ts`、`csv-engine.ts`、`csv-client.ts`、`CsvPreview.vue` | 无依赖 CSV 配置类型、零分配 RFC-4180 扫描引擎与后台 Worker 虚拟滚动表格 |
+| `src/export.ts` | Markdown 导出（按需动态加载 `docx` 与 WebView2/WKWebView 原生打印 PDF） |
 | `src/session.ts` | 会话结构验证与版本兼容，以及含撤销历史的 EditorState 序列化 |
 
 ## 样式归属

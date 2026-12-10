@@ -23,8 +23,8 @@ CodeMirror 6 统一承载普通文本、Markdown、JSON/JSONC/GeoJSON 与 CSV �
 | Markdown-it + highlight.js + KaTeX + DOMPurify | Markdown 预览、代码高亮、公式与 HTML 清理 |
 | Mermaid + flowchart.js | 按需懒加载的图表本地渲染与 SVG 消毒缓存 |
 | jsonc-parser + Worker | JSON 文本修改计算，不转换数值对象 |
-| Papa Parse + Worker | 后台流式 CSV 索引与可见行列虚拟表格 |
-| docx + pdfmake | 按需懒加载的 Word / PDF 本地导出 |
+| 自研零分配 CSV 扫描器 + Worker | 后台流式 CSV 索引与可见行列虚拟表格 |
+| docx + WebView 原生打印 | 按需懒加载的 Word `.docx` 导出与系统原生 PDF 打印导出 |
 | Tauri 2 + Rust | 原生文件对话框、编码、文件保存、二进制导出与会话恢复 |
 
 JSON 格式化在 Worker 中计算文本 edits，通过单次编辑事务应用；文档在等待期间变化时丢弃旧结果。严格 JSON 与带注释 JSONC 分开校验，保留大整数和重复键的原始字面值。

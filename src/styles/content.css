@@ -1,449 +1,96 @@
-/* Markdown 基础内容 */
+/* Markdown 预览、原位排版、图表、JSON 结构与 CSV 虚拟表格。 */
 .preview {
-  flex: 1;
-  min-width: 0;
-  border-left: 1px solid var(--border);
-  overflow: auto;
-  overflow-wrap: anywhere;
-  color: var(--text);
-  font-family: var(--font-reading);
-  font-size: var(--font-size-reading);
-  line-height: 1.7;
-  padding: 18px 18px 100px;
+  flex: 1; min-width: 0; overflow: auto; overflow-wrap: anywhere; color: var(--text);
+  font: var(--font-size-reading)/1.7 var(--font-reading); padding: 18px 18px 100px;
 }
-.preview h1 {
-  font-size: 1.93em;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 9px;
-}
-.preview pre {
-  padding: 16px;
-  overflow: auto;
-  background: var(--code-bg);
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  line-height: 1.55;
-}
-.preview blockquote {
-  padding-left: 18px;
-  color: var(--quote);
-  border-left: 3px solid var(--border);
-}
-.preview table {
-  border-collapse: collapse;
-  width: 100%;
-}
-.preview td,
-.preview th {
-  border: 1px solid var(--border);
-  padding: 8px;
-}
-.preview a {
-  color: var(--accent);
-}
-.image-placeholder {
-  color: var(--muted);
-  font-size: 12px;
-}
-.preview [data-source-start] {
-  cursor: text;
-}
-.preview .preview-selected {
-  background: var(--selected);
-  box-shadow: inset 3px 0 var(--accent);
-}
-.preview tr.preview-selected > th,
-.preview tr.preview-selected > td {
-  background: var(--selected);
-}
-.preview h1,
-.preview h2,
-.preview h3,
-.preview h4,
-.preview h5,
-.preview h6 {
-  color: var(--heading);
-  line-height: 1.35;
-  font-weight: 600;
-  margin: 1.5em 0 0.65em;
-}
-.preview h2 {
-  font-size: 1.43em;
-}
-.preview h3 {
-  font-size: 1.14em;
-}
-.preview h4,
-.preview h5,
-.preview h6 {
-  font-size: 1em;
-}
-.preview h5 {
-  color: var(--muted);
-}
-.preview h6 {
-  color: var(--muted);
-  font-weight: 500;
-}
-.preview p {
-  margin: 0.75em 0;
-}
-.preview ul,
-.preview ol {
-  margin: 0.75em 0;
-  padding-left: 2em;
-}
-.preview li {
-  padding: 0.15em 0;
-}
-.preview li > p {
-  margin: 0.35em 0;
-}
-.preview blockquote {
-  margin: 1em 0;
-}
-.preview pre,
-.preview table,
-.preview .diagram-preview {
-  margin: 1em 0;
-}
-.preview hr {
-  border: 0;
-  border-top: 1px solid var(--border);
-  margin: 1.5em 0;
-}
-.preview a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.preview pre code {
-  display: block;
-  background: transparent;
-  padding: 0;
-  color: var(--text);
-  font-size: var(--font-size-code);
-  line-height: 1.6;
-  font-family: var(--font-mono);
-}
-.preview :not(pre) > code {
-  background: var(--code-bg);
-  padding: 2px 4px;
-  border-radius: 2px;
-  font-size: var(--font-size-code);
-  font-family: var(--font-mono);
-}
-.preview .contains-task-list {
-  list-style: none;
-}
-.preview .task-list-item-checkbox {
-  margin: 0 7px 0 -22px;
-  accent-color: var(--accent);
-  vertical-align: middle;
-}
-.preview .footnotes {
-  border-top: 1px solid var(--border);
-  margin-top: 14px;
-  padding-top: 8px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.preview .footnotes-sep {
-  display: none;
-}
-/* 语法颜色 */
-.preview .hljs-keyword,
-.preview .hljs-selector-tag {
-  color: var(--syntax-keyword);
-}
-.preview .hljs-string,
-.preview .hljs-attr {
-  color: var(--syntax-string);
-}
-.preview .hljs-number,
-.preview .hljs-literal {
-  color: var(--syntax-number);
-}
-.preview .hljs-comment {
-  color: var(--syntax-comment);
-  font-style: italic;
-}
-.preview .hljs-title,
-.preview .hljs-type,
-.preview .hljs-built_in {
-  color: var(--syntax-type);
-}
+.preview h1, .preview h2, .preview h3, .preview h4, .preview h5, .preview h6 { color: var(--heading); line-height: 1.35; font-weight: 600; margin: 1.5em 0 0.65em; }
+.preview h1 { font-size: 1.93em; border-bottom: 1px solid var(--border); padding-bottom: 9px; }
+.preview h2 { font-size: 1.43em; }
+.preview h3 { font-size: 1.14em; }
+.preview h4, .preview h5, .preview h6 { font-size: 1em; }
+.preview h5, .preview h6 { color: var(--muted); }
+.preview h6 { font-weight: 500; }
+.preview p { margin: 0.75em 0; }
+.preview ul, .preview ol { margin: 0.75em 0; padding-left: 2em; }
+.preview li { padding: 0.15em 0; }
+.preview li > p { margin: 0.35em 0; }
+.preview blockquote { margin: 1em 0; padding-left: 18px; color: var(--quote); border-left: 3px solid var(--border); }
+.preview pre, .preview table, .preview .diagram-preview { margin: 1em 0; }
+.preview pre { padding: 16px; overflow: auto; background: var(--code-bg); border: 1px solid var(--border); border-radius: 3px; line-height: 1.55; }
+.preview pre code { display: block; background: transparent; padding: 0; color: var(--text); font: var(--font-size-code)/1.6 var(--font-mono); }
+.preview :not(pre) > code { background: var(--code-bg); padding: 2px 4px; border-radius: 2px; font-family: var(--font-mono); font-size: var(--font-size-code); }
+.preview table { border-collapse: collapse; width: 100%; }
+.preview td, .preview th { border: 1px solid var(--border); padding: 8px; }
+.preview hr { border: 0; border-top: 1px solid var(--border); margin: 1.5em 0; }
+.preview a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.image-placeholder { color: var(--muted); font-size: 12px; }
+.preview [data-source-start] { cursor: text; }
+.preview .preview-selected { background: var(--selected); box-shadow: inset 3px 0 var(--accent); }
+.preview tr.preview-selected > th, .preview tr.preview-selected > td { background: var(--selected); }
+.preview .contains-task-list { list-style: none; }
+.preview .task-list-item-checkbox { margin: 0 7px 0 -22px; accent-color: var(--accent); vertical-align: middle; }
+.preview .footnotes { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 8px; font-size: 12px; color: var(--muted); }
+.preview .footnotes-sep { display: none; }
+
+/* 语法高亮颜色 */
+.preview .hljs-keyword, .preview .hljs-selector-tag { color: var(--syntax-keyword); }
+.preview .hljs-string, .preview .hljs-attr { color: var(--syntax-string); }
+.preview .hljs-number, .preview .hljs-literal { color: var(--syntax-number); }
+.preview .hljs-comment { color: var(--syntax-comment); font-style: italic; }
+.preview .hljs-title, .preview .hljs-type, .preview .hljs-built_in { color: var(--syntax-type); }
+
 /* JSON 结构预览 */
-.json-preview {
-  font-size: var(--font-size-code);
-  line-height: 1.6;
-  font-family: var(--font-document);
-  padding-top: 6px;
-}
-.json-preview-row {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.json-preview .json-preview-text {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  white-space: pre;
-  overflow: visible;
-  width: max-content;
-  min-width: 100%;
-}
-.json-key {
-  color: var(--accent);
-}
-.json-string {
-  color: var(--syntax-string);
-}
-.json-number,
-.json-boolean {
-  color: var(--syntax-number);
-}
-/* CSV 表格预览 */
-.csv-preview {
-  padding: 0;
-  overflow: hidden;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-.csv-status {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 32px;
-  padding: 0;
-  color: var(--muted);
-  font-size: 12px;
-  flex: none;
-}
-.csv-status form {
-  margin: 0;
-}
-.csv-status input {
-  width: 82px;
-  height: 24px;
-  padding: 2px 4px;
-  border: 1px solid var(--control-border);
-  border-radius: 3px;
-  background: var(--bg);
-}
-.csv-status button {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 3px;
-}
-.csv-status button:hover {
-  background: var(--selected);
-  color: var(--accent);
-}
-.csv-table-wrap {
-  width: 100%;
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  position: relative;
-}
-.csv-canvas {
-  position: relative;
-}
+.json-preview { font-family: var(--font-document); font-size: var(--font-size-code); line-height: 1.6; padding-top: 6px; }
+.json-preview-row { white-space: pre-wrap; overflow-wrap: anywhere; }
+.json-preview .json-preview-text { margin: 0; padding: 0; border: 0; background: transparent; color: var(--text); font: inherit; white-space: pre; overflow: visible; width: max-content; min-width: 100%; }
+.json-key { color: var(--accent); }
+.json-string { color: var(--syntax-string); }
+.json-number, .json-boolean { color: var(--syntax-number); }
+
+/* CSV 虚拟表格预览 */
+.csv-preview { padding: 0; overflow: hidden; min-height: 0; display: flex; flex-direction: column; }
+.csv-status { display: flex; align-items: center; gap: 10px; min-height: 32px; color: var(--muted); font-size: 12px; flex: none; }
+.csv-status form { margin: 0; }
+.csv-status input { width: 82px; height: 24px; padding: 2px 4px; border: 1px solid var(--control-border); border-radius: 3px; background: var(--bg); }
+.csv-status button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 3px; }
+.csv-status button:hover { background: var(--selected); color: var(--accent); }
+.csv-table-wrap { width: 100%; flex: 1; min-height: 0; overflow: auto; position: relative; }
+.csv-canvas { position: relative; }
 .csv-preview table {
-  margin: 0;
-  position: absolute;
-  min-width: 0;
-  border-collapse: separate;
-  border-spacing: 0;
-  font-family: var(--font-mono);
-  font-size: var(--font-size-code);
-  line-height: 1.6;
+  margin: 0; position: absolute; min-width: 0; border-collapse: separate; border-spacing: 0;
+  font: var(--font-size-code)/1.6 var(--font-mono); table-layout: fixed;
 }
-.csv-preview th,
-.csv-preview td {
-  box-sizing: border-box;
-  position: relative;
-  height: var(--csv-row-height);
-  padding: 0 12px;
-  border-right: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  text-align: left;
-  white-space: pre;
-  vertical-align: middle;
-  overflow: hidden;
+.csv-preview th, .csv-preview td {
+  box-sizing: border-box; position: relative; height: var(--csv-row-height); padding: 0 12px;
+  border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  text-align: left; white-space: pre; vertical-align: middle; overflow: hidden;
 }
-.csv-cell-value {
-  white-space: pre;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  height: calc(var(--csv-row-height) - 1px);
-  line-height: calc(var(--csv-row-height) - 1px);
-}
-.csv-preview table.csv-resized {
-  table-layout: fixed;
-}
-.csv-preview table.csv-resized th,
-.csv-preview table.csv-resized td {
-  min-width: 0;
-  max-width: none;
-}
-.csv-resize-handle {
-  position: absolute;
-  top: 0;
-  right: -4px;
-  bottom: 0;
-  z-index: 2;
-  width: 9px;
-  cursor: col-resize;
-  touch-action: none;
-}
-.csv-resize-handle:hover,
-.csv-resize-handle:focus-visible {
-  background: var(--border);
-  outline: none;
-}
-.csv-preview th {
-  position: relative;
-  background: var(--panel);
-  color: var(--text);
-  font-weight: 600;
-}
-.csv-header-table {
-  z-index: 2;
-}
-.csv-row-numbers {
-  z-index: 3;
-  table-layout: fixed;
-}
-.csv-row-number-header {
-  z-index: 4;
-}
-.csv-row-numbers th {
-  text-align: right;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--muted);
-  cursor: pointer;
-}
-.csv-preview tbody tr.csv-even {
-  background: var(--panel);
-}
-.csv-error {
-  color: var(--danger);
-  margin: 0;
-  padding: 4px 10px;
-  font-size: 12px;
-  max-height: 72px;
-  overflow: auto;
-}
-.csv-empty {
-  color: var(--muted);
-  position: absolute;
-  top: 10px;
-  left: 16px;
-}
+.csv-cell-value { white-space: pre; overflow: hidden; text-overflow: ellipsis; height: calc(var(--csv-row-height) - 1px); line-height: calc(var(--csv-row-height) - 1px); }
+.csv-resize-handle { position: absolute; top: 0; right: -4px; bottom: 0; z-index: 2; width: 9px; cursor: col-resize; touch-action: none; }
+.csv-resize-handle:hover, .csv-resize-handle:focus-visible { background: var(--border); outline: none; }
+.csv-preview th { background: var(--panel); color: var(--text); font-weight: 600; }
+.csv-header-table { z-index: 2; }
+.csv-row-numbers { z-index: 3; }
+.csv-row-number-header { z-index: 4; }
+.csv-row-numbers th, .csv-row-num { text-align: right; font-size: 12px; font-weight: 400; color: var(--muted); cursor: pointer; }
+.csv-preview tbody tr.csv-even { background: var(--panel); }
+.csv-error { color: var(--danger); margin: 0; padding: 4px 10px; font-size: 12px; max-height: 72px; overflow: auto; }
+.csv-empty { color: var(--muted); position: absolute; top: 10px; left: 16px; }
+
 /* 原位 Markdown 与图表 */
-.live-rendered.preview {
-  display: flow-root;
-  flex: none;
-  min-width: 0;
-  width: 100%;
-  max-width: 100%;
-  padding: 0 4px;
-  border: 0;
-  overflow: visible;
-  cursor: text;
-  line-height: 1.7;
-  white-space: normal;
-}
-.live-rendered:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.live-rendered :first-child {
-  margin-top: 0;
-}
-.live-rendered :last-child {
-  margin-bottom: 0;
-}
-.live-rendered p {
-  margin: 0.75em 0;
-}
-.live-rendered ul,
-.live-rendered ol {
-  padding-left: 28px;
-  margin: 0.75em 0;
-}
-.live-rendered li {
-  padding: 0.15em 0;
-}
-.live-rendered li > p {
-  margin: 0;
-}
-.live-rendered table {
-  display: block;
-  max-width: 100%;
-  overflow-x: auto;
-}
-.live-rendered pre {
-  margin: 1em 0;
-  overflow-x: auto;
-}
-.live-rendered blockquote {
-  margin: 1em 0;
-}
-.writing-area.markdown-width-standard > article.preview > * {
-  max-width: calc(var(--font-size-reading) * 68.57);
-  margin-inline: auto;
-}
-.writing-area.markdown-width-compact > article.preview > * {
-  max-width: calc(var(--font-size-reading) * 51.43);
-  margin-inline: auto;
-}
-.live-rendered hr {
-  border: 0;
-  border-top: 1px solid var(--border);
-  margin: 16px 0;
-}
-.live-rendered a {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
+.live-rendered.preview { display: flow-root; flex: none; width: 100%; max-width: 100%; padding: 0 4px; overflow: visible; white-space: normal; cursor: text; }
+.live-rendered:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.live-rendered :first-child { margin-top: 0; }
+.live-rendered :last-child { margin-bottom: 0; }
+.live-rendered li > p { margin: 0; }
+.live-rendered table { display: block; max-width: 100%; overflow-x: auto; }
+.writing-area.markdown-width-standard > article.preview > * { max-width: calc(var(--font-size-reading) * 68.57); margin-inline: auto; }
+.writing-area.markdown-width-compact > article.preview > * { max-width: calc(var(--font-size-reading) * 51.43); margin-inline: auto; }
 .diagram-preview {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 100px;
-  max-width: 100%;
-  overflow: auto;
-  background: var(--code-bg);
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  padding: 12px;
+  display: flex; align-items: center; justify-content: center; min-height: 100px; max-width: 100%;
+  overflow: auto; background: var(--code-bg); border: 1px solid var(--border); border-radius: 3px; padding: 12px;
 }
-.diagram-preview svg {
-  display: block;
-  max-width: 100%;
-  height: auto;
-}
-.diagram-preview .diagram-source {
-  margin: 0;
-  width: 100%;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.diagram-preview.diagram-error {
-  border-color: var(--accent);
-}
-.live-rendered .katex-display {
-  overflow-x: auto;
-  overflow-y: hidden;
-  margin: 8px 0;
-}
+.diagram-preview svg { display: block; max-width: 100%; height: auto; }
+.diagram-preview .diagram-source { margin: 0; width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
+.diagram-preview.diagram-error { border-color: var(--accent); }
+.live-rendered .katex-display { overflow-x: auto; overflow-y: hidden; margin: 8px 0; }

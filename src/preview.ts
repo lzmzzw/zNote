@@ -13,197 +13,116 @@ import xml from 'highlight.js/lib/languages/xml';
 import python from 'highlight.js/lib/languages/python';
 import bash from 'highlight.js/lib/languages/bash';
 import sql from 'highlight.js/lib/languages/sql';
+import { LruCache } from './lru';
 
-for (const [name, language] of Object.entries({ javascript, typescript, json, css, xml, python, bash, sql }))
-  hljs.registerLanguage(name, language);
-
-const HIGHLIGHT_ALIASES: Record<string, string> = {
-  js: 'javascript',
-  ts: 'typescript',
-  html: 'xml',
-  sh: 'bash',
-  shell: 'bash',
-  jsonc: 'json',
-};
+for (const [name, lang] of Object.entries({ javascript, typescript, json, css, xml, python, bash, sql })) hljs.registerLanguage(name, lang);
+const ALIASES: Record<string, string> = { js: 'javascript', ts: 'typescript', html: 'xml', sh: 'bash', shell: 'bash', jsonc: 'json' };
+const KATEX = { throwOnError: false, trust: false, maxExpand: 1000, maxSize: 100 };
+const SANITIZE = { FORBID_TAGS: ['img', 'iframe', 'video', 'audio', 'source', 'object', 'embed', 'style'], FORBID_ATTR: ['src', 'srcset'] };
+const blockCache = new LruCache<{ baseStart: number; html: string }>(1500);
 
 const markdown = new MarkdownIt({
-  html: false,
-  linkify: true,
-  breaks: true,
+  html: false, linkify: true, breaks: true,
   highlight(code, language) {
-    const lower = language?.toLowerCase();
-    const name = lower ? (HIGHLIGHT_ALIASES[lower] ?? lower) : '';
+    const lower = language?.toLowerCase(), name = lower ? (ALIASES[lower] ?? lower) : '';
     return name && hljs.getLanguage(name) ? hljs.highlight(code, { language: name, ignoreIllegals: true }).value : '';
   },
 }).use(taskLists);
-
-// Plugin declarations target different markdown-it type entry points than this v14 project.
 footnote(markdown as unknown as Parameters<typeof footnote>[0]);
 math(markdown as unknown as Parameters<typeof math>[0], {
-  inlineRenderer: (source) =>
-    katex.renderToString(source, { throwOnError: false, trust: false, maxExpand: 1000, maxSize: 100 }),
-  blockRenderer: (source) =>
-    katex.renderToString(source, { displayMode: true, throwOnError: false, trust: false, maxExpand: 1000, maxSize: 100 }),
+  inlineRenderer: (s) => katex.renderToString(s, KATEX),
+  blockRenderer: (s) => katex.renderToString(s, { ...KATEX, displayMode: true }),
 });
-markdown.renderer.rules.image = (tokens, index) =>
-  `<span class="image-placeholder">[图片：${markdown.utils.escapeHtml(tokens[index].content)}]</span>`;
+markdown.renderer.rules.image = (tokens, i) => `<span class="image-placeholder">[图片：${markdown.utils.escapeHtml(tokens[i].content)}]</span>`;
 
 export type DiagramKind = 'mermaid' | 'flowchart' | 'flow';
+export interface MarkdownBlock { startLine: number; endLine: number; html: string; diagram?: { kind: DiagramKind; code: string } }
+export interface MarkdownHeading { title: string; line: number; level: number }
 
 export function diagramKind(info: string, code = ''): DiagramKind | null {
-  const language = info.trim().split(/\s+/)[0]?.toLowerCase();
-  if (language === 'flow') return 'flow';
-  if (language === 'flowchart') return /^\s*\w+=>/m.test(code) ? 'flow' : 'flowchart';
-  return language === 'mermaid' ? language : null;
+  const lang = info.trim().split(/\s+/)[0]?.toLowerCase();
+  return lang === 'flow' ? 'flow' : lang === 'flowchart' ? (/^\s*\w+=>/m.test(code) ? 'flow' : 'flowchart') : lang === 'mermaid' ? 'mermaid' : null;
 }
-
 export function diagramDefinition(kind: DiagramKind, code: string): string {
   if (kind !== 'flowchart' || /^\s*(flowchart|graph)\b/.test(code)) return code;
-  return `flowchart ${/^(TB|TD|BT|RL|LR)\b/.test(code.trimStart()) ? '' : 'TD\n'}${code.trimStart()}`;
-}
-
-export interface MarkdownBlock {
-  startLine: number;
-  endLine: number;
-  html: string;
-  diagram?: { kind: DiagramKind; code: string };
-}
-
-export function markdownHeadings(text: string): { title: string; line: number; level: number }[] {
-  const tokens = markdown.parse(text, {});
-  const headings: { title: string; line: number; level: number }[] = [];
-  for (let index = 0; index < tokens.length; index++) {
-    const token = tokens[index];
-    if (token.type !== 'heading_open' || !token.map) continue;
-    const inline = tokens[index + 1];
-    const title = (inline?.children ?? [])
-      .map((child) =>
-        ['text', 'code_inline', 'image'].includes(child.type)
-          ? child.content
-          : ['softbreak', 'hardbreak'].includes(child.type)
-            ? ' '
-            : '',
-      )
-      .join('')
-      .trim();
-    headings.push({ title, line: token.map[0] + 1, level: Number(token.tag.slice(1)) });
-  }
-  return headings;
+  const trimmed = code.trimStart();
+  return `flowchart ${/^(TB|TD|BT|RL|LR)\b/.test(trimmed) ? '' : 'TD\n'}${trimmed}`;
 }
 
 for (const kind of ['fence', 'code_block'] as const) {
-  const original = markdown.renderer.rules[kind]!;
-  markdown.renderer.rules[kind] = (tokens, index, options, env, renderer) => {
-    const map = tokens[index].map;
-    const diagram = kind === 'fence' ? diagramKind(tokens[index].info, tokens[index].content) : null;
-    const content = diagram
-      ? `<div class="diagram-preview" data-diagram-kind="${diagram}"><pre class="diagram-source">${markdown.utils.escapeHtml(tokens[index].content)}</pre></div>`
-      : original(tokens, index, options, env, renderer);
-    return map ? `<div data-source-start="${map[0] + 1}" data-source-end="${map[1]}">${content}</div>` : content;
+  const orig = markdown.renderer.rules[kind]!;
+  markdown.renderer.rules[kind] = (tokens, i, opts, env, renderer) => {
+    const map = tokens[i].map, diagram = kind === 'fence' ? diagramKind(tokens[i].info, tokens[i].content) : null;
+    const body = diagram ? `<div class="diagram-preview" data-diagram-kind="${diagram}"><pre class="diagram-source">${markdown.utils.escapeHtml(tokens[i].content)}</pre></div>` : orig(tokens, i, opts, env, renderer);
+    return map ? `<div data-source-start="${map[0] + 1}" data-source-end="${map[1]}">${body}</div>` : body;
   };
 }
 
-function prepareTokens(tokens: ReturnType<typeof markdown.parse>) {
-  for (const token of tokens) {
-    if (token.map && (token.nesting === 1 || token.type === 'hr')) {
-      token.attrSet('data-source-start', String(token.map[0] + 1));
-      token.attrSet('data-source-end', String(token.map[1]));
-    }
-  }
+const safeHtml = (html: string) => DOMPurify.sanitize(html, SANITIZE);
+function prepareTokens(tokens: ReturnType<MarkdownIt['parse']>) {
+  for (const t of tokens) if (t.map && (t.nesting === 1 || t.type === 'hr')) { t.attrSet('data-source-start', String(t.map[0] + 1)); t.attrSet('data-source-end', String(t.map[1])); }
 }
-
-const SANITIZE_CONFIG = {
-  FORBID_TAGS: ['img', 'iframe', 'video', 'audio', 'source', 'object', 'embed', 'style'],
-  FORBID_ATTR: ['src', 'srcset'],
-};
-
-function safeHtml(html: string) {
-  return DOMPurify.sanitize(html, SANITIZE_CONFIG);
-}
-
-// 缓存未改动块的渲染与消毒结果，避免原位模式逐键重跑 highlight.js / KaTeX / DOMPurify。
-const BLOCK_CACHE_LIMIT = 1500;
-const blockHtmlCache = new Map<string, string>();
-
-function cachedBlockHtml(key: string, render: () => string): string {
-  const hit = blockHtmlCache.get(key);
+function cachedBlockHtml(key: string, startLine: number, render: () => string): string {
+  const hit = blockCache.get(key);
   if (hit !== undefined) {
-    blockHtmlCache.delete(key);
-    blockHtmlCache.set(key, hit);
-    return hit;
+    const delta = startLine - hit.baseStart;
+    return delta === 0 ? hit.html : hit.html.replace(/data-source-(start|end)="(\d+)"/g, (_, a: string, n: string) => `data-source-${a}="${Number(n) + delta}"`);
   }
   const html = safeHtml(render());
-  if (blockHtmlCache.size >= BLOCK_CACHE_LIMIT) {
-    const oldest = blockHtmlCache.keys().next().value;
-    if (oldest !== undefined) blockHtmlCache.delete(oldest);
-  }
-  blockHtmlCache.set(key, html);
+  blockCache.set(key, { baseStart: startLine, html });
   return html;
 }
-
-export function renderMarkdown(text: string): string {
-  const tokens = markdown.parse(text, {});
-  prepareTokens(tokens);
-  return safeHtml(markdown.renderer.render(tokens, markdown.options, {}));
+function extractHeadings(tokens: ReturnType<MarkdownIt['parse']>): MarkdownHeading[] {
+  const out: MarkdownHeading[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t.type !== 'heading_open' || !t.map) continue;
+    const title = (tokens[i + 1]?.children ?? []).map((c) => (c.type === 'text' || c.type === 'code_inline' || c.type === 'image' ? c.content : c.type === 'softbreak' || c.type === 'hardbreak' ? ' ' : '')).join('').trim();
+    out.push({ title, line: t.map[0] + 1, level: Number(t.tag.slice(1)) });
+  }
+  return out;
 }
-
-export function markdownBlocks(text: string): MarkdownBlock[] {
-  const tokens = markdown.parse(text, {});
-  const lines = text.split('\n');
-  const hasFootnotes = text.includes('[^');
+function buildBlocks(tokens: ReturnType<MarkdownIt['parse']>, lines: string[], bypassCache: boolean): MarkdownBlock[] {
   prepareTokens(tokens);
   const blocks: MarkdownBlock[] = [];
-  for (let index = 0; index < tokens.length; ) {
-    const first = tokens[index];
+  for (let i = 0; i < tokens.length; ) {
+    const first = tokens[i];
     if (first.type === 'footnote_block_open') {
-      let end = index + 1;
-      while (end < tokens.length && tokens[end].type !== 'footnote_block_close') end++;
-      for (let item = index + 1; item < end; ) {
-        if (tokens[item].type !== 'footnote_open') {
-          item++;
-          continue;
-        }
-        let close = item + 1;
-        while (close < end && tokens[close].type !== 'footnote_close') close++;
+      let end = i + 1; while (end < tokens.length && tokens[end].type !== 'footnote_block_close') end++;
+      for (let item = i + 1; item < end; ) {
+        if (tokens[item].type !== 'footnote_open') { item++; continue; }
+        let close = item + 1; while (close < end && tokens[close].type !== 'footnote_close') close++;
         const group = [first, ...tokens.slice(item, close + 1), tokens[end]];
-        const mapped = group.flatMap((token) => (token.map ? [token.map] : []));
+        const mapped = group.flatMap((t) => (t.map ? [t.map] : []));
         const html = safeHtml(markdown.renderer.render(group, markdown.options, {}));
-        const startLine = Math.min(...mapped.map((map) => map[0] + 1));
-        const endLine = Math.max(...mapped.map((map) => map[1]));
-        if (mapped.length && !blocks.some((block) => block.startLine <= endLine && block.endLine >= startLine)) {
-          blocks.push({ startLine, endLine, html });
-        } else if (blocks.length) {
-          blocks[blocks.length - 1].html += html;
-        }
+        const startLine = Math.min(...mapped.map((m) => m[0] + 1)), endLine = Math.max(...mapped.map((m) => m[1]));
+        if (mapped.length && !blocks.some((b) => b.startLine <= endLine && b.endLine >= startLine)) blocks.push({ startLine, endLine, html });
+        else if (blocks.length) blocks[blocks.length - 1].html += html;
         item = close + 1;
       }
-      index = end + 1;
-      continue;
+      i = end + 1; continue;
     }
-    if (first.level !== 0 || first.nesting < 0 || !first.map) {
-      index++;
-      continue;
-    }
-    let end = index + 1;
-    if (first.nesting === 1) {
-      while (end < tokens.length && !(tokens[end].level === 0 && tokens[end].nesting === -1)) end++;
-      end++;
-    }
-    const kind = first.type === 'fence' ? diagramKind(first.info, first.content) : null;
-    const startLine = first.map[0] + 1;
-    let endLine = first.map[1];
-    while (endLine > startLine && !lines[endLine - 1]?.trim()) endLine--;
-    const renderSlice = () => markdown.renderer.render(tokens.slice(index, end), markdown.options, {});
-    const html = hasFootnotes
-      ? safeHtml(renderSlice())
-      : cachedBlockHtml(`${startLine}:${first.map[1]}:${lines.slice(first.map[0], first.map[1]).join('\n')}`, renderSlice);
-    blocks.push({
-      startLine,
-      endLine,
-      html,
-      ...(kind ? { diagram: { kind, code: first.content } } : {}),
-    });
-    index = end;
+    if (first.level !== 0 || first.nesting < 0 || !first.map) { i++; continue; }
+    let end = i + 1;
+    if (first.nesting === 1) { while (end < tokens.length && !(tokens[end].level === 0 && tokens[end].nesting === -1)) end++; end++; }
+    const kind = first.type === 'fence' ? diagramKind(first.info, first.content) : null, startLine = first.map[0] + 1;
+    let endLine = first.map[1]; while (endLine > startLine && !lines[endLine - 1]?.trim()) endLine--;
+    const renderSlice = () => markdown.renderer.render(tokens.slice(i, end), markdown.options, {});
+    const html = bypassCache ? safeHtml(renderSlice()) : cachedBlockHtml(`${first.type}:${lines.slice(first.map[0], first.map[1]).join('\n')}`, startLine, renderSlice);
+    blocks.push({ startLine, endLine, html, ...(kind ? { diagram: { kind, code: first.content } } : {}) });
+    i = end;
   }
   return blocks;
 }
+
+export function parseMarkdownDocument(text: string): { blocks: MarkdownBlock[]; headings: MarkdownHeading[] } {
+  const env: { references?: Record<string, unknown>; footnotes?: unknown } = {}, tokens = markdown.parse(text, env);
+  return { blocks: buildBlocks(tokens, text.split('\n'), Boolean(env.footnotes || (env.references && Object.keys(env.references).length))), headings: extractHeadings(tokens) };
+}
+export function renderMarkdown(text: string): string {
+  const env: { references?: Record<string, unknown>; footnotes?: unknown } = {}, tokens = markdown.parse(text, env);
+  if (env.footnotes || (env.references && Object.keys(env.references).length)) { prepareTokens(tokens); return safeHtml(markdown.renderer.render(tokens, markdown.options, {})); }
+  return buildBlocks(tokens, text.split('\n'), false).map((b) => b.html).join('\n');
+}
+export const markdownHeadings = (text: string) => extractHeadings(markdown.parse(text, {}));
+export const markdownBlocks = (text: string) => parseMarkdownDocument(text).blocks;

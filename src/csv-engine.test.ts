@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { defaultCsvOptions, parseCsv } from './csv';
+import { defaultCsvOptions, parseCsv } from './testing/csv-oracle';
 import { CsvEngine, type CsvState } from './csv-engine';
 import { CsvWorkerClient, type CsvWorkerLike } from './csv-client';
 import { spreadsheetText } from './context-menu';

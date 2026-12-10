@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EditorState } from '@codemirror/state';
 import { history, undo, redo, undoDepth } from '@codemirror/commands';
-import { defaultCsvOptions } from './csv';
+import { defaultCsvOptions } from './csv-options';
 import { parseSession, serializeEditor, restoreEditor, type SessionNote } from './session';
 
 function note(state: EditorState, path: string | null = null): SessionNote {

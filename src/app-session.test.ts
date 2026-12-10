@@ -15,6 +15,8 @@ const bridge = vi.hoisted(() => ({
   requests: [] as unknown[],
   associatedOpen: undefined as undefined | (() => void),
   saveArgs: null as unknown,
+  saveResult: null as unknown,
+  blobs: {} as Record<string, string>,
   readOnly: {} as Record<string, boolean>,
   writableArgs: null as unknown,
   writableFail: false,
@@ -25,25 +27,44 @@ const bridge = vi.hoisted(() => ({
 const updater = vi.hoisted(() => ({ check: vi.fn(), download: vi.fn(), install: vi.fn(), close: vi.fn(), relaunch: vi.fn(), exit: vi.fn() }));
 vi.mock('@tauri-apps/api/core', () => ({
   isTauri: () => true,
-  invoke: vi.fn(async (command: string, args?: { data?: unknown }) => {
+  invoke: vi.fn(async (command: string, args?: unknown, options?: { headers?: Record<string, string> }) => {
+    const typed = args as { data?: unknown; id?: string; path?: string } | undefined;
     if (command === 'recovery_load') return bridge.data;
+    if (command === 'recovery_write_blob') {
+      const id = options?.headers?.['x-znote-blob-id'] ?? '';
+      const bytes = ArrayBuffer.isView(args)
+        ? new Uint8Array(args.buffer, args.byteOffset, args.byteLength)
+        : new Uint8Array();
+      bridge.blobs[id] = new TextDecoder().decode(bytes);
+      return;
+    }
+    if (command === 'recovery_read_blob') {
+      const payload = bridge.blobs[typed?.id ?? ''];
+      return payload !== undefined ? new TextEncoder().encode(payload).buffer : new ArrayBuffer(0);
+    }
     if (command === 'recovery_save') {
       if (bridge.fail) throw new Error('disk full');
       bridge.data =
-        typeof args?.data === 'string' ? JSON.parse(args.data) : JSON.parse(JSON.stringify(args?.data));
+        typeof typed?.data === 'string' ? JSON.parse(typed.data) : JSON.parse(JSON.stringify(typed?.data));
     }
     if (command === 'native_take_open_requests') return { documents: bridge.requests.splice(0), errors: [] };
     if (command === 'native_open') return bridge.open;
-    if (command === 'native_read_only') return bridge.readOnly[(args as unknown as { path: string }).path] ?? false;
+    if (command === 'native_read_only') return bridge.readOnly[typed?.path ?? ''] ?? false;
     if (command === 'native_make_writable') {
       bridge.writableArgs = args;
       if (bridge.writableFail) throw new Error('access denied');
-      bridge.readOnly[(args as unknown as { path: string }).path] = false;
+      bridge.readOnly[typed?.path ?? ''] = false;
       return false;
     }
     if (command === 'native_save') {
-      bridge.saveArgs = args;
-      return null;
+      if (ArrayBuffer.isView(args) && options?.headers?.['x-znote-meta']) {
+        const meta = JSON.parse(decodeURIComponent(options.headers['x-znote-meta']));
+        const bytes = new Uint8Array(args.buffer, args.byteOffset, args.byteLength);
+        bridge.saveArgs = { ...meta, text: new TextDecoder().decode(bytes) };
+      } else {
+        bridge.saveArgs = args;
+      }
+      return bridge.saveResult;
     }
   }),
 }));
@@ -114,6 +135,8 @@ beforeEach(() => {
   bridge.open = null;
   bridge.requests = [];
   bridge.saveArgs = null;
+  bridge.saveResult = null;
+  bridge.blobs = {};
   bridge.readOnly = {};
   bridge.writableArgs = null;
   bridge.writableFail = false;
@@ -491,13 +514,9 @@ describe('Markdown width settings', () => {
       .click();
     await nextTick();
     await nextTick();
-    const width = root.querySelector<HTMLButtonElement>('[role="combobox"][aria-label="显示宽度"]')!;
-    width.click();
-    await nextTick();
-    await nextTick();
-    [...root.querySelectorAll<HTMLElement>('[role="option"]')]
-      .find((option) => option.textContent?.includes('紧凑'))!
-      .click();
+    const width = root.querySelector<HTMLSelectElement>('select[aria-label="显示宽度"]')!;
+    width.value = 'compact';
+    width.dispatchEvent(new Event('change', { bubbles: true }));
     await nextTick();
     expect(root.querySelector('.writing-area')?.classList.contains('markdown-width-compact')).toBe(true);
     root.querySelector<HTMLButtonElement>('[aria-label="关闭 Markdown 设置"]')!.click();
@@ -1120,5 +1139,47 @@ describe('session lifecycle', () => {
     root.querySelector('.json-preview')!.append(stale);
     expect(() => stale.click()).not.toThrow();
     expect(editor().state.selection.main.head).toBe(editor().state.doc.length);
+  });
+
+  it('CE 2.3: switches an untitled tab to Markdown when saved via first Ctrl+S as .md', async () => {
+    await mount();
+    editor().dispatch({ changes: { from: 0, insert: '# Hello' } });
+    await nextTick();
+    bridge.saveResult = {
+      path: 'C:/notes/first.md',
+      encoding: 'UTF-8',
+      bom: false,
+      lineEnding: 'LF',
+      revision: 'rev-md-1',
+      readOnly: false,
+    };
+    key('s');
+    await vi.waitFor(() => expect(root.querySelector('.tab-name')?.textContent).toBe('first.md'));
+    await nextTick();
+    expect(root.querySelector('.writing-area')?.classList.contains('markdown-width-standard')).toBe(true);
+    expect(root.querySelector('.outline')).not.toBeNull();
+  });
+
+  it('CE 3.5: lets the window close without overwriting corrupt recovery when recovery_load fails', async () => {
+    bridge.data = '{corrupt-json';
+    await mount();
+    await nextTick();
+    expect(root.textContent).toContain('会话读取失败');
+    await close();
+    // 干净空标签场景直接放行退出，且绝不覆盖原恢复文件
+    expect(bridge.destroy).toHaveBeenCalledOnce();
+    expect(bridge.data).toBe('{corrupt-json');
+  });
+
+  it('CE 5.1: restores Markdown format when undoing a temporary >1M character paste', async () => {
+    await mount();
+    await openDoc('reversible.md', '# Heading\n' + 'a'.repeat(999_990));
+    expect(root.querySelector('.writing-area')?.classList.contains('markdown-width-standard')).toBe(true);
+    editor().dispatch({ changes: { from: editor().state.doc.length, insert: '12345' } });
+    await nextTick();
+    expect(root.querySelector('.writing-area')?.classList.contains('markdown-width-standard')).toBe(false);
+    editor().dispatch({ changes: { from: editor().state.doc.length - 5, to: editor().state.doc.length } });
+    await nextTick();
+    expect(root.querySelector('.writing-area')?.classList.contains('markdown-width-standard')).toBe(true);
   });
 });

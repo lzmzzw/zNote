@@ -8,109 +8,60 @@ const position = ref<CSSProperties>({ left: '0px', top: '0px', visibility: 'hidd
 let target: HTMLElement | null = null;
 let hovered: HTMLElement | null = null;
 let focused: HTMLElement | null = null;
-let previousDescription: string | null = null;
+let prevDesc: string | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
+let ac: AbortController | undefined;
 
-function closestTarget(node: EventTarget | null) {
-  return node instanceof Element ? node.closest<HTMLElement>('[data-tooltip]') : null;
-}
+const closest = (n: EventTarget | null) => (n instanceof Element ? n.closest<HTMLElement>('[data-tooltip]') : null);
 function hide() {
   clearTimeout(timer);
   timer = undefined;
   if (target) {
-    if (previousDescription === null) target.removeAttribute('aria-describedby');
-    else target.setAttribute('aria-describedby', previousDescription);
+    if (prevDesc === null) target.removeAttribute('aria-describedby');
+    else target.setAttribute('aria-describedby', prevDesc);
   }
   target = null;
   label.value = '';
   position.value.visibility = 'hidden';
 }
-async function show(element: HTMLElement) {
+async function show(el: HTMLElement) {
   hide();
-  if (!element.isConnected || !element.dataset.tooltip) return;
-  target = element;
-  previousDescription = element.getAttribute('aria-describedby');
-  element.setAttribute('aria-describedby', [previousDescription, id].filter(Boolean).join(' '));
-  label.value = element.dataset.tooltip;
+  if (!el.isConnected || !el.dataset.tooltip) return;
+  target = el;
+  prevDesc = el.getAttribute('aria-describedby');
+  el.setAttribute('aria-describedby', [prevDesc, id].filter(Boolean).join(' '));
+  label.value = el.dataset.tooltip;
   await nextTick();
-  if (target !== element || !tooltip.value) return;
-  const anchor = element.getBoundingClientRect();
-  const bounds = tooltip.value.getBoundingClientRect();
-  const margin = 8;
-  const left = Math.max(
-    margin,
-    Math.min(anchor.left + (anchor.width - bounds.width) / 2, window.innerWidth - bounds.width - margin),
-  );
-  const below = anchor.bottom + margin;
-  const preferredTop =
-    below + bounds.height <= window.innerHeight - margin ? below : anchor.top - bounds.height - margin;
-  const top = Math.max(margin, Math.min(preferredTop, window.innerHeight - bounds.height - margin));
+  if (target !== el || !tooltip.value) return;
+  const a = el.getBoundingClientRect(), b = tooltip.value.getBoundingClientRect(), m = 8;
+  const left = Math.max(m, Math.min(a.left + (a.width - b.width) / 2, window.innerWidth - b.width - m));
+  const below = a.bottom + m;
+  const top = Math.max(m, Math.min(below + b.height <= window.innerHeight - m ? below : a.top - b.height - m, window.innerHeight - b.height - m));
   position.value = { left: `${left}px`, top: `${top}px`, visibility: 'visible' };
 }
-function pointerOver(event: PointerEvent) {
-  const element = closestTarget(event.target);
-  if (element === hovered) return;
-  hovered = element;
-  if (focused) return;
-  hide();
-  if (element)
-    timer = setTimeout(() => {
-      void show(element);
-    }, 400);
-}
-function pointerOut(event: PointerEvent) {
-  if (closestTarget(event.relatedTarget) === hovered) return;
-  hovered = null;
-  if (!focused) hide();
-}
-function focusIn(event: FocusEvent) {
-  focused = closestTarget(event.target);
-  if (focused) void show(focused);
-  else hide();
-}
-function focusOut(event: FocusEvent) {
-  if (closestTarget(event.relatedTarget) === focused) return;
-  focused = null;
-  hide();
-}
-function dismiss() {
-  hovered = null;
-  focused = null;
-  hide();
-}
-function keyDown(event: KeyboardEvent) {
-  if (event.key === 'Escape') dismiss();
-}
+const dismiss = () => { hovered = focused = null; hide(); };
+
 onMounted(() => {
-  document.addEventListener('pointerover', pointerOver);
-  document.addEventListener('pointerout', pointerOut);
-  document.addEventListener('focusin', focusIn);
-  document.addEventListener('focusout', focusOut);
-  document.addEventListener('keydown', keyDown);
-  document.addEventListener('scroll', dismiss, true);
-  window.addEventListener('resize', dismiss);
+  ac = new AbortController();
+  const s = ac.signal;
+  document.addEventListener('pointerover', (e) => {
+    const el = closest(e.target);
+    if (el === hovered) return;
+    hovered = el;
+    if (focused) return;
+    hide();
+    if (el) timer = setTimeout(() => void show(el), 400);
+  }, { signal: s });
+  document.addEventListener('pointerout', (e) => { if (closest(e.relatedTarget) !== hovered) { hovered = null; if (!focused) hide(); } }, { signal: s });
+  document.addEventListener('focusin', (e) => { focused = closest(e.target); if (focused) void show(focused); else hide(); }, { signal: s });
+  document.addEventListener('focusout', (e) => { if (closest(e.relatedTarget) !== focused) { focused = null; hide(); } }, { signal: s });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') dismiss(); }, { signal: s });
+  document.addEventListener('scroll', dismiss, { capture: true, signal: s });
+  window.addEventListener('resize', dismiss, { signal: s });
 });
-onUnmounted(() => {
-  dismiss();
-  document.removeEventListener('pointerover', pointerOver);
-  document.removeEventListener('pointerout', pointerOut);
-  document.removeEventListener('focusin', focusIn);
-  document.removeEventListener('focusout', focusOut);
-  document.removeEventListener('keydown', keyDown);
-  document.removeEventListener('scroll', dismiss, true);
-  window.removeEventListener('resize', dismiss);
-});
+onUnmounted(() => { dismiss(); ac?.abort(); });
 </script>
 
 <template>
-  <div
-    v-if="label"
-    :id="id"
-    ref="tooltip"
-    class="app-tooltip"
-    role="tooltip"
-    :style="{ position: 'fixed', ...position }"
-  >
-    {{ label }}
-  </div>
+  <div v-if="label" :id="id" ref="tooltip" class="app-tooltip" role="tooltip" :style="{ position: 'fixed', ...position }">{{ label }}</div>
 </template>

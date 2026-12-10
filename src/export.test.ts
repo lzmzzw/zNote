@@ -1,10 +1,9 @@
-import { readFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 import { createRequire } from 'node:module';
 const { JSDOM } = createRequire(import.meta.url)('jsdom') as {
   JSDOM: new (xml: string, options: object) => { window: { document: XMLDocument } };
 };
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { exportMarkdown, parseExport } from './export';
 
 describe('Markdown export model', () => {
@@ -36,17 +35,6 @@ describe('generated files', () => {
     expect(Array.from(bytes.slice(0, 4))).toEqual([0x50, 0x4b, 0x03, 0x04]);
     expect((await exportMarkdown('', 'docx')).length).toBeGreaterThan(0);
   });
-  it('creates a PDF with a bundled Chinese font', async () => {
-    const font = readFileSync(new URL('./assets/NotoSansSC.ttf', import.meta.url));
-    vi.stubGlobal('fetch', async () => new Response(font));
-    try {
-      const bytes = await exportMarkdown(sample, 'pdf');
-      expect(new TextDecoder().decode(bytes.slice(0, 8))).toMatch(/^%PDF-/);
-      expect((await exportMarkdown('', 'pdf')).length).toBeGreaterThan(0);
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  }, 30000);
 });
 
 // Read real packaged output rather than mocking docx constructors.

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { defaultCsvOptions, parseCsv } from './csv';
+import { defaultCsvOptions, parseCsv } from './testing/csv-oracle';
 
 test('parses quoted commas, newlines and escaped quotes', () => {
   expect(parseCsv('name,note\r\nAlice,"one,two"\r\nBob,"line 1\nline 2 with ""quotes"""').rows)

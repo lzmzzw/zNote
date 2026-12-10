@@ -1,6 +1,6 @@
 import { EditorSelection, EditorState, Prec, countColumn, findColumn, type Extension } from '@codemirror/state';
 import { EditorView, keymap, type Command } from '@codemirror/view';
-import { copyLineDown, deleteLine, moveLineUp, moveLineDown } from '@codemirror/commands';
+import { copyLineDown, deleteLine, moveLineDown, moveLineUp } from '@codemirror/commands';
 
 export function rectangleSelection(state: EditorState, anchor: number, head: number): EditorSelection {
   const first = state.doc.lineAt(anchor), last = state.doc.lineAt(head);
@@ -15,14 +15,13 @@ export function rectangleSelection(state: EditorState, anchor: number, head: num
 }
 
 export function moveMultipleHorizontally(forward: boolean, extend = false): Command {
-  return view => {
+  return (view) => {
     if (view.state.selection.ranges.length < 2) return false;
-    const ranges = view.state.selection.ranges.map(range => {
-      if (!extend && !range.empty) return EditorSelection.cursor(forward ? range.to : range.from);
-      const line = view.state.doc.lineAt(range.head);
-      const moved = view.moveByChar(EditorSelection.cursor(range.head), forward).head;
-      const head = Math.max(line.from, Math.min(line.to, moved));
-      return extend ? EditorSelection.range(range.anchor, head) : EditorSelection.cursor(head);
+    const ranges = view.state.selection.ranges.map((r) => {
+      if (!extend && !r.empty) return EditorSelection.cursor(forward ? r.to : r.from);
+      const line = view.state.doc.lineAt(r.head);
+      const head = Math.max(line.from, Math.min(line.to, view.moveByChar(EditorSelection.cursor(r.head), forward).head));
+      return extend ? EditorSelection.range(r.anchor, head) : EditorSelection.cursor(head);
     });
     view.dispatch({ selection: EditorSelection.create(ranges, view.state.selection.mainIndex), scrollIntoView: true, userEvent: 'select' });
     return true;
@@ -32,32 +31,21 @@ export function moveMultipleHorizontally(forward: boolean, extend = false): Comm
 export function multipleSelection(): Extension {
   return [
     EditorState.allowMultipleSelections.of(true),
-    EditorView.clickAddsSelectionRange.of(event => event.ctrlKey),
-    EditorView.mouseSelectionStyle.of((view, event) => {
-      if (event.button !== 0 || !event.altKey || !event.shiftKey) return null;
-      // Rendered Markdown must reveal its source before mapping pointer coordinates.
-      if (event.target instanceof Element && event.target.closest('.live-rendered')) return null;
+    EditorView.clickAddsSelectionRange.of((e) => e.ctrlKey),
+    EditorView.mouseSelectionStyle.of((view, e) => {
+      if (e.button !== 0 || !e.altKey || !e.shiftKey || (e.target instanceof Element && e.target.closest('.live-rendered'))) return null;
       let anchor = view.state.selection.main.anchor;
       return {
-        get(pointer) {
-          const head = view.posAtCoords({ x: pointer.clientX, y: pointer.clientY }, false) ?? anchor;
-          return rectangleSelection(view.state, anchor, head);
-        },
-        update(update) { anchor = update.changes.mapPos(anchor); },
+        get: (p) => rectangleSelection(view.state, anchor, view.posAtCoords({ x: p.clientX, y: p.clientY }, false) ?? anchor),
+        update: (u) => { anchor = u.changes.mapPos(anchor); },
       };
     }),
     Prec.high(keymap.of([
-      { key: 'Ctrl-d', run: copyLineDown },
-      { key: 'Ctrl-l', run: deleteLine },
-      { key: 'Ctrl-Shift-ArrowUp', run: moveLineUp },
-      { key: 'Ctrl-Shift-ArrowDown', run: moveLineDown },
+      { key: 'Ctrl-d', run: copyLineDown }, { key: 'Ctrl-l', run: deleteLine },
+      { key: 'Ctrl-Shift-ArrowUp', run: moveLineUp }, { key: 'Ctrl-Shift-ArrowDown', run: moveLineDown },
       { key: 'ArrowLeft', run: moveMultipleHorizontally(false), shift: moveMultipleHorizontally(false, true) },
       { key: 'ArrowRight', run: moveMultipleHorizontally(true), shift: moveMultipleHorizontally(true, true) },
-      { key: 'Escape', run: view => {
-        if (view.state.selection.ranges.length < 2) return false;
-        view.dispatch({ selection: EditorSelection.single(view.state.selection.main.head), userEvent: 'select' });
-        return true;
-      } },
+      { key: 'Escape', run: (v) => v.state.selection.ranges.length >= 2 && (v.dispatch({ selection: EditorSelection.single(v.state.selection.main.head), userEvent: 'select' }), true) },
     ])),
   ];
 }

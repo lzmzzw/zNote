@@ -8,10 +8,10 @@ const menu = ref<HTMLElement | null>(null);
 const position = ref({ left: props.x, top: props.y });
 const style = computed(() => ({ left: `${position.value.left}px`, top: `${position.value.top}px` }));
 let previousFocus: HTMLElement | null = null;
+let ac: AbortController | undefined;
 
-function enabledButtons(): HTMLButtonElement[] {
-  return Array.from(menu.value?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []);
-}
+const buttons = () => Array.from(menu.value?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []);
+const close = () => emit('close');
 
 async function placeAndFocus() {
   await nextTick();
@@ -21,88 +21,43 @@ async function placeAndFocus() {
     left: Math.max(4, Math.min(props.x, window.innerWidth - bounds.width - 4)),
     top: Math.max(4, Math.min(props.y, window.innerHeight - bounds.height - 4)),
   };
-  (enabledButtons()[0] ?? menu.value)?.focus({ preventScroll: true });
+  (buttons()[0] ?? menu.value)?.focus({ preventScroll: true });
 }
 
-function close() { emit('close'); }
-function outside(event: PointerEvent) {
-  if (!menu.value?.contains(event.target as Node)) close();
-}
-function scroll(event: Event) {
-  if (!(event.target instanceof Node) || !menu.value?.contains(event.target)) close();
-}
-function choose(item: ContextMenuItem) {
-  if (item.disabled) return;
-  close();
-  void item.action();
-}
 function keydown(event: KeyboardEvent) {
-  if (event.key === 'Escape' || event.key === 'Tab') {
-    event.preventDefault();
-    close();
-    return;
-  }
-  const buttons = enabledButtons();
-  const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
-  let next = index;
-  if (event.key === 'ArrowDown') next = (index + 1) % buttons.length;
-  else if (event.key === 'ArrowUp') next = index < 0 ? buttons.length - 1 : (index + buttons.length - 1) % buttons.length;
-  else if (event.key === 'Home') next = 0;
-  else if (event.key === 'End') next = buttons.length - 1;
-  else return;
-  event.preventDefault();
-  buttons[next]?.focus();
+  if (event.key === 'Escape' || event.key === 'Tab') { event.preventDefault(); close(); return; }
+  const list = buttons();
+  const idx = list.indexOf(document.activeElement as HTMLButtonElement);
+  const next =
+    event.key === 'ArrowDown' ? (idx + 1) % list.length :
+    event.key === 'ArrowUp' ? (idx < 0 ? list.length - 1 : (idx + list.length - 1) % list.length) :
+    event.key === 'Home' ? 0 :
+    event.key === 'End' ? list.length - 1 : -1;
+  if (next >= 0) { event.preventDefault(); list[next]?.focus(); }
 }
 
 onMounted(() => {
   previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  document.addEventListener('pointerdown', outside, true);
-  window.addEventListener('resize', close);
-  window.addEventListener('scroll', scroll, true);
+  ac = new AbortController();
+  const sig = ac.signal;
+  const outside = (e: Event) => { if (!(e.target instanceof Node) || !menu.value?.contains(e.target)) close(); };
+  document.addEventListener('pointerdown', outside, { capture: true, signal: sig });
+  window.addEventListener('scroll', outside, { capture: true, signal: sig });
+  window.addEventListener('resize', close, { signal: sig });
   void placeAndFocus();
 });
 watch(() => [props.x, props.y, props.items], () => { void placeAndFocus(); });
 onBeforeUnmount(() => {
-  document.removeEventListener('pointerdown', outside, true);
-  window.removeEventListener('resize', close);
-  window.removeEventListener('scroll', scroll, true);
-  if (menu.value?.contains(document.activeElement) || document.activeElement === document.body) {
-    previousFocus?.focus({ preventScroll: true });
-  }
+  ac?.abort();
+  if (menu.value?.contains(document.activeElement) || document.activeElement === document.body) previousFocus?.focus({ preventScroll: true });
 });
 </script>
 
 <template>
-  <div ref="menu" class="context-menu" role="menu" aria-label="右键菜单" tabindex="-1"
-    :style="style" @keydown.stop="keydown" @contextmenu.stop.prevent>
+  <div ref="menu" class="context-menu" role="menu" aria-label="右键菜单" tabindex="-1" :style="style" @keydown.stop="keydown" @contextmenu.stop.prevent>
     <template v-for="(item, index) in items" :key="index">
       <div v-if="item.separator" class="context-menu-separator" role="separator" />
-      <button type="button" role="menuitem" :disabled="item.disabled" :aria-disabled="!!item.disabled"
-        @click="choose(item)">{{ item.label }}</button>
+      <button type="button" role="menuitem" :disabled="item.disabled" :aria-disabled="!!item.disabled" @click="!item.disabled && (close(), void item.action())">{{ item.label }}</button>
     </template>
   </div>
 </template>
-
-<style scoped>
-.context-menu {
-  position: fixed;
-  z-index: 10000;
-  min-width: 160px;
-  max-width: calc(100vw - 8px);
-  max-height: calc(100vh - 8px);
-  overflow-y: auto;
-  outline: none;
-}
-.context-menu button {
-  display: block;
-  width: 100%;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.context-menu button:disabled { color: var(--muted); cursor: default; }
-.context-menu-separator { height: 1px; background: var(--border); }
-</style>
