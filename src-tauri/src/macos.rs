@@ -66,11 +66,11 @@ pub fn on_run_event<R: Runtime>(app: &AppHandle<R>, event: &RunEvent) {
             focus_main(app);
         }
         RunEvent::Reopen { .. } => focus_main(app),
-        RunEvent::ExitRequested { code, api, .. } => {
-            if should_prevent_exit(app.state::<FrontendReady>().0.load(Ordering::SeqCst), *code) {
-                api.prevent_exit();
-                let _ = app.emit("native-menu-action", "quit");
-            }
+        RunEvent::ExitRequested { code, api, .. }
+            if should_prevent_exit(app.state::<FrontendReady>().0.load(Ordering::SeqCst), *code) =>
+        {
+            api.prevent_exit();
+            let _ = app.emit("native-menu-action", "quit");
         }
         _ => {}
     }
